@@ -2,6 +2,8 @@
 
 A full-stack AI analyst for SentinelOne, built as a set of Claude skills, three MCP servers, and an operating persona (CLAUDE.md). Install once and Claude can hunt threats, triage alerts, write detections, deploy dashboards, author parsers, and build automation workflows, entirely from natural language.
 
+> **Fastest way to get started: [Docker install](./docs/docker.md).** One image bundles all three MCPs, no host-level Node, Python, or `uv` required. Pull, paste a config block, install the plugin, done.
+>
 > **New here?** Start with the [Zero to Hero guide](./docs/zero-to-hero.md): a 20-minute onboarding walkthrough for customers and partners new to Claude Skills.
 
 - [Architecture overview](#architecture-overview)
@@ -88,16 +90,18 @@ The plugin bundles every skill; installing it is sufficient. No individual skill
 
 ### Setting up the PrincipalSOCAnalyst project
 
-Four steps. The MCP servers run via `npx` (sentinelone-mcp, virustotal) and `uvx` (purple-mcp), so there is no git clone, no `npm install`, and no absolute path to manage.
+**Easiest path: [Docker install](./docs/docker.md).** One image at `ghcr.io/pmoses-s1/s1-mcps` bundles all three MCPs (sentinelone-mcp, purple-mcp, virustotal-mcp), version-locked at a known good combo. No host-level Node, Python, or `uv` required. Works the same on macOS, Windows, and Linux, and on locked-down machines where IT policy blocks `npm install -g` or `pip install`.
 
-1. Paste the [MCP config](./docs/installation.md#step-1-configure-mcp-servers) into `claude_desktop_config.json` and replace the placeholders with your tokens and region URLs.
-2. Install the [`.plugin` file](./sentinelone-skills-plugin/dist/) via Cowork → Customize → Browse plugins.
-3. Create a Cowork project named `PrincipalSOCAnalyst`, select a folder for it, drop a copy of [`CLAUDE.md`](./CLAUDE.md) into the folder.
-4. Open the project and run `smoke test s1 skills` to verify.
+Four steps:
 
-Full reference (prerequisites, credential keys, upgrade paths, troubleshooting): [docs/installation.md](./docs/installation.md)
+1. `docker pull ghcr.io/pmoses-s1/s1-mcps:1.1.0`
+2. Paste the [Docker MCP config](./docs/docker.md#step-2-configure-mcp-servers) into `claude_desktop_config.json` and replace the placeholders with your tokens and region URLs.
+3. Install the [`.plugin` file](./sentinelone-skills-plugin/dist/) via Cowork → Customize → Browse plugins.
+4. Create a Cowork project named `PrincipalSOCAnalyst`, open it, and run `smoke test s1 skills` to verify.
 
-**Locked-down machine?** A Docker install path is also available: one image at `ghcr.io/pmoses-s1/s1-mcps` bundles all three MCPs, no host-level Node/Python/uv required. See [docs/docker.md](./docs/docker.md).
+Full Docker reference (prerequisites, credential keys, troubleshooting, upgrades): [docs/docker.md](./docs/docker.md)
+
+**Prefer not to use Docker?** The MCPs also run directly via `npx` (sentinelone-mcp, virustotal) and `uvx` (purple-mcp). See [docs/installation.md](./docs/installation.md) for the host-runtime path.
 
 **Start a session**
 
@@ -337,9 +341,16 @@ These are real questions you can ask. Claude will pick the right skill automatic
 
 ## Installing and upgrading
 
-Four steps from zero to a working session. See [docs/installation.md](./docs/installation.md) for the complete guide: prerequisites, the `claude_desktop_config.json` block (`npx`/`uvx`-based, no clone or absolute paths), plugin install, credential config, and upgrade steps.
+Two install paths, both four steps from zero to a working session:
 
-Upgrades are effectively free: `npx -y` and `uvx` re-resolve the MCP servers to the latest published version on each Claude Desktop launch. Plugin upgrades are a single-file replace via Cowork → Customize → Browse plugins.
+- **[Docker (recommended, easiest)](./docs/docker.md)**: one image bundles all three MCPs, no host-level Node, Python, or `uv` required. Pinned semver tags for reproducible installs. Works on locked-down machines where IT policy blocks `npm install -g` or `pip install`.
+- **[npx/uvx (host runtime)](./docs/installation.md)**: MCP servers run directly on the host via `npx` and `uvx`. Lighter on disk, slightly faster per-session startup, but requires Node 18+ and `uv` to be installable.
+
+Upgrades:
+
+- **Docker**: bump the tag in `claude_desktop_config.json` (e.g. `:1.1.0` to `:1.2.0`) and restart Claude Desktop. The new image pulls on first launch.
+- **npx/uvx**: effectively free; `npx -y` and `uvx` re-resolve the MCP servers to the latest published version on each Claude Desktop launch.
+- **Plugin**: single-file replace via Cowork → Customize → Browse plugins, regardless of which install path you chose.
 
 ---
 
@@ -365,8 +376,8 @@ This repo includes Windsurf workflow files in `.windsurf/workflows/`. Each workf
 | Doc | Contents |
 |---|---|
 | [docs/zero-to-hero.md](./docs/zero-to-hero.md) | Onboarding guide for customers and partners new to Claude Skills: concepts, install, first session, common workflows, troubleshooting |
-| [docs/installation.md](./docs/installation.md) | Four-step install via `npx`/`uvx`, plus credential config, project creation, and upgrade paths |
-| [docs/docker.md](./docs/docker.md) | Alternate Docker install path: one image bundles all three MCPs, no host-level Node/Python/uv |
+| [docs/docker.md](./docs/docker.md) | **Recommended install path.** One Docker image bundles all three MCPs, no host-level Node/Python/uv. Four steps from zero to a working session, with troubleshooting and upgrade guidance |
+| [docs/installation.md](./docs/installation.md) | Alternative host-runtime install via `npx`/`uvx`, plus credential config, project creation, and upgrade paths |
 | [docs/architecture.md](./docs/architecture.md) | How the three layers fit together, data flow, auth patterns, sandbox proxy explanation |
 | [docs/skills.md](./docs/skills.md) | Per-skill capability reference, key scripts, and field requirements |
 | [docs/mcp-tools.md](./docs/mcp-tools.md) | All sentinelone-mcp and purple-mcp tools with usage notes and which to use when |
