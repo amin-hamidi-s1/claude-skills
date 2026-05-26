@@ -478,6 +478,35 @@ A `lookup` before a `group` is evaluated per-event. Once per-group is always che
 
 ## LRQ / engine functions
 
+### `powerquery_run` time parameters — silent fallback to full-history scan
+
+The `powerquery_run` MCP tool exposes two time-scoping parameters:
+
+| Parameter | Valid format | Example |
+|---|---|---|
+| `hours` | Positive number (decimal ok) | `hours=1`, `hours=0.5` |
+| `startTime` / `endTime` | ISO-8601 UTC string | `startTime="2026-05-26T13:00:00Z"` |
+
+**Critical:** an invalid value is silently ignored — the tool does NOT raise an error. It defaults to the last 24 hours or longer. This means:
+
+- `startTime="10 min"` — not ISO-8601, silently ignored → full history scan
+- `start_time="10m"` — wrong parameter name, silently ignored → full history scan
+- `hours=0.17` — valid (≈ 10 minutes), correctly scoped
+
+When a bare `| group count()` with no `timebucket` dimension runs against a silently-expanded window, it aggregates across ALL SDL history for that source — not just the intended window. The result looks plausible (a single number) but can be off by orders of magnitude.
+
+**Failsafe for time-bounded aggregations:** add `by timebucket(timestamp, "<window>")` to force the engine to partition by time. Then `| sort -total | limit 1` returns only the most recent bucket:
+
+```
+dataSource.name='MySource'
+| group total=count(), field_a=count(some.field)
+        by timebucket(timestamp, "10m")
+| sort -total
+| limit 1
+```
+
+Run with `hours=1` so the scan window covers at least one complete 10-minute bucket. This enforces the time window at the query level and is not vulnerable to parameter silencing.
+
 ### `count_distinct(x)` returns HTTP 500 "Unknown function"
 
 `count_distinct` does not exist on the LRQ/DV engine. Two replacements depending on what you need:

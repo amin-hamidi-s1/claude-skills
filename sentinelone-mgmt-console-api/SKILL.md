@@ -198,18 +198,30 @@ All five `data` fields are required. `queryLang: "2.0"` is mandatory; omitting i
 - New rules are created in `Draft` status regardless of the requested `status` in the POST. To enable, call `PUT /web/api/v2.1/cloud-detection/rules/enable` with `{"filter": {"ids": [...], "accountIds": [...]}}` after creation. The response transitions to `Activating` and then `Active` within the hour.
 - The PowerQuery in `scheduledParams.query` must NOT use `nolimit`, `compare`, or subqueries. The 1,000-row intermediate cap from `references/detection-rules.md` applies.
 
-**GET requires `isLegacy=false`** — without this query parameter, the list endpoint returns 0 results for scheduled rules even though they exist and are visible in the console UI. Always include it:
+**GET requires `isLegacy=false`** — without this query parameter, the list endpoint returns 0 results for scheduled rules even though they exist and are visible in the console UI. Always include it. **When listing all rules regardless of type (e.g. searching by name), always pass `isLegacy=false` — without it you will only see events-type rules and silently miss all scheduled rules:**
 
 ```
+GET /web/api/v2.1/cloud-detection/rules?isLegacy=false&limit=100
 GET /web/api/v2.1/cloud-detection/rules?siteIds=<id>&queryType=scheduled&isLegacy=false
 GET /web/api/v2.1/cloud-detection/rules?ids=<ruleId>&siteIds=<id>&isLegacy=false
 ```
 
-**PUT requires `filter.siteIds`** in the body even though swagger marks `filter` as optional. Also requires all five data fields (name, queryType, severity, expirationMode, status):
+Note: `name__contains` filter silently returns 0 for scheduled rules when `isLegacy=false` is omitted. Always pair name searches with `isLegacy=false`.
+
+**PUT requires `filter.siteIds`** in the body even though swagger marks `filter` as optional. Also requires all five data fields (name, queryType, severity, expirationMode, status). Additional PUT gotchas confirmed 2026-05-26:
+
+- `activeResponse` in the PUT body returns HTTP 400 "Unknown field" — omit it (same as POST).
+- `treatAsThreat: null` in the PUT body returns HTTP 400 "Field may not be null" — use `"UNDEFINED"` even though the GET response shows `null`. The API stores it as `null` but rejects `null` as input.
+- `status` must be included (e.g. `"Active"`) even though it is effectively read-only on PUT.
 
 ```json
 {
-  "data": {"name": "...", "queryType": "scheduled", "severity": "High", "expirationMode": "Permanent", "status": "Disabled", "scheduledParams": {...}},
+  "data": {
+    "name": "...", "queryType": "scheduled", "queryLang": "2.0",
+    "severity": "High", "expirationMode": "Permanent", "status": "Active",
+    "networkQuarantine": false, "treatAsThreat": "UNDEFINED",
+    "scheduledParams": {...}
+  },
   "filter": {"siteIds": ["<siteId>"]}
 }
 ```
