@@ -17,6 +17,7 @@ A full-stack AI analyst for SentinelOne, built as a set of Claude skills, three 
 - [Behavioral baselining + anomaly detection](#behavioral-baselining--anomaly-detection)
 - [Example questions](#example-questions)
 - [Installing, upgrading, and configuration](#installing-and-upgrading)
+- [Team VM deployment (sentinelone-mcp)](#team-vm-deployment-sentinelone-mcp)
 - [Windsurf](#windsurf)
 - [Documentation](#documentation)
 
@@ -346,6 +347,8 @@ Two install paths, both four steps from zero to a working session:
 - **[Docker (recommended, easiest)](./docs/docker.md)**: one image bundles all three MCPs, no host-level Node, Python, or `uv` required. Pinned semver tags for reproducible installs. Works on locked-down machines where IT policy blocks `npm install -g` or `pip install`.
 - **[npx/uvx (host runtime)](./docs/installation.md)**: MCP servers run directly on the host via `npx` and `uvx`. Lighter on disk, slightly faster per-session startup, but requires Node 18+ and `uv` to be installable.
 
+For a team that wants one shared `sentinelone-mcp` instance instead of an install per laptop, see **[Team VM deployment](./docs/vm-deployment.md)** (v1.1.0+).
+
 Upgrades:
 
 - **Docker**: bump the tag in `claude_desktop_config.json` (e.g. `:1.1.0` to `:1.2.0`) and restart Claude Desktop. The new image pulls on first launch.
@@ -357,6 +360,14 @@ Upgrades:
 ## Configuration
 
 See [docs/installation.md#configuration](./docs/installation.md#configuration) for credential setup, the full key reference, and resolution order.
+
+---
+
+## Team VM deployment (sentinelone-mcp)
+
+Want one shared `sentinelone-mcp` instance for the whole team instead of an install per laptop? `sentinelone-mcp` v1.1.0+ supports it natively. See the dedicated guide:
+
+**[docs/vm-deployment.md](./docs/vm-deployment.md)** — one-line install, per-user bearer tokens, Caddy TLS, SIGHUP-reloadable rotation, audit logs.
 
 ---
 
@@ -378,6 +389,7 @@ This repo includes Windsurf workflow files in `.windsurf/workflows/`. Each workf
 | [docs/zero-to-hero.md](./docs/zero-to-hero.md) | Onboarding guide for customers and partners new to Claude Skills: concepts, install, first session, common workflows, troubleshooting |
 | [docs/docker.md](./docs/docker.md) | **Recommended install path.** One Docker image bundles all three MCPs, no host-level Node/Python/uv. Four steps from zero to a working session, with troubleshooting and upgrade guidance |
 | [docs/installation.md](./docs/installation.md) | Alternative host-runtime install via `npx`/`uvx`, plus credential config, project creation, and upgrade paths |
+| [docs/vm-deployment.md](./docs/vm-deployment.md) | Team VM deployment for `sentinelone-mcp` (v1.1.0+): one-line install, per-user bearer tokens, TLS, audit logs |
 | [docs/architecture.md](./docs/architecture.md) | How the three layers fit together, data flow, auth patterns, sandbox proxy explanation |
 | [docs/skills.md](./docs/skills.md) | Per-skill capability reference, key scripts, and field requirements |
 | [docs/mcp-tools.md](./docs/mcp-tools.md) | All sentinelone-mcp and purple-mcp tools with usage notes and which to use when |
