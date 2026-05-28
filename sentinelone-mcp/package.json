@@ -1,7 +1,7 @@
 {
   "name": "@pmoses-s1/sentinelone-mcp",
-  "version": "1.0.0",
-  "description": "MCP server orchestrating SentinelOne skills, APIs, and SOC analyst context",
+  "version": "1.1.0",
+  "description": "MCP server orchestrating SentinelOne skills, APIs, and SOC analyst context. Stdio or Streamable HTTP transport with per-user bearer auth for team deployments.",
   "type": "module",
   "main": "index.js",
   "bin": {
@@ -11,11 +11,17 @@
     "index.js",
     "lib/",
     "tools/",
-    "README.md"
+    "deploy/",
+    "scripts/",
+    "README.md",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "start": "node index.js",
-    "dev": "node --watch index.js"
+    "start:http": "node index.js --transport http",
+    "dev": "node --watch index.js",
+    "test": "node --test tests/smoke.test.mjs tests/stdio-transport.test.mjs tests/http-transport.test.mjs",
+    "regen:readme": "node scripts/regen-readme-tools-table.mjs"
   },
   "engines": {
     "node": ">=18.0.0"

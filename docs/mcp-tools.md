@@ -52,7 +52,10 @@ Fetch a single UAM alert by UUID. Returns full alert detail including raw indica
 Add a text note to an alert. Appears in the alert's notes history.
 
 **`uam_set_status`**
-Set alert status: `IN_PROGRESS`, `CLOSED`, etc. Combined with a `verdict` field to mark true positive / false positive.
+Set alert status. Valid values: `NEW`, `IN_PROGRESS`, `RESOLVED`. To mark an alert as a false positive, add a note via `uam_add_note` explaining why and set status to `RESOLVED`. Verdict (`analystVerdict`) is a separate field on the alert; this tool does not change it.
+
+**`purple_ai_alert_summary`**
+Generate a Purple AI natural-language summary for a specific UAM alert. Pass the alert's OCSF JSON (as returned by `uam_get_alert`) and receive a `{ token, summary }` result that's identical to what the Purple AI card surfaces in the console alert detail. Synchronous; no polling.
 
 **`uam_ingest_alert`**
 Ingest a synthetic alert via the UAM Alert Interface (HEC). For creating test/synthetic alerts. Requires `S1_HEC_INGEST_URL` and `S1_CONSOLE_API_TOKEN`.

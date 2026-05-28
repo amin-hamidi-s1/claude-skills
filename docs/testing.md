@@ -33,7 +33,7 @@ Full test scripts live in `sentinelone-mgmt-console-api/tests/`. All lifecycle t
 
 ## MCP tools validated (sentinelone-mcp)
 
-All 19 sentinelone-mcp tools were exercised against the live demo tenant:
+All 26 sentinelone-mcp tools were exercised against the live demo tenant:
 
 | Tool | Tested operation | Result |
 |---|---|---|
@@ -48,7 +48,8 @@ All 19 sentinelone-mcp tools were exercised against the live demo tenant:
 | `uam_list_alerts` | List open UAM alerts | PASSED |
 | `uam_get_alert` | Fetch full alert detail by UUID | PASSED |
 | `uam_add_note` | Add text note to alert | PASSED |
-| `uam_set_status` | Close alert with verdict | PASSED |
+| `uam_set_status` | Set status to NEW / IN_PROGRESS / RESOLVED | PASSED |
+| `purple_ai_alert_summary` | Generate natural-language summary of a UAM alert | PASSED |
 | `uam_ingest_alert` | POST OCSF alert via HEC | PASSED |
 | `uam_post_alert` | POST OCSF alert envelope | PASSED |
 | `uam_post_indicators` | POST OCSF threat indicators | PASSED |

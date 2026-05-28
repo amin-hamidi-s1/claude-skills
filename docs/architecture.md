@@ -17,7 +17,8 @@ This document explains how the three layers of the SentinelOne AI analyst stack 
 │  MCP Servers : live API access, bypasses Cowork sandbox proxy      │
 │                                                                     │
 │  sentinelone-mcp (this repo, Node.js, local process)               │
-│    19 tools: PowerQuery, SDL API, Hyperautomation, Mgmt REST, UAM  │
+│    26 tools: PowerQuery, SDL API, Hyperautomation, Mgmt REST, UAM,  │
+│              UAM Ingest                                              │
 │                                                                     │
 │  purple-mcp (Python, fetched via uvx from GitHub)                  │
 │    alert triage, Purple AI NLQ, Deep Visibility, UAM, assets       │
@@ -199,7 +200,7 @@ claude-skills/
   sentinelone-sdl-dashboard/    Skill: SDL dashboard authoring and deployment
   sentinelone-sdl-log-parser/   Skill: SDL log parser authoring and validation
   sentinelone-hyperautomation/  Skill: Hyperautomation workflow authoring and import
-  sentinelone-mcp/              MCP server (Node.js): 19 tools, runs locally
+  sentinelone-mcp/              MCP server (Node.js): 26 tools, stdio or HTTP
   sentinelone-skills-plugin/    Distributable plugin bundle (all 6 skills)
   assets/                       Screenshots and images for documentation
 ```

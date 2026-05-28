@@ -3,11 +3,12 @@
  *
  * Resolution order (highest wins):
  *   1. Environment variables
- *   2. COWORK_WORKSPACE/credentials.json
- *   3. Walk-up from cwd looking for credentials.json
- *   4. ~/mnt/<any-folder>/credentials.json (Cowork workspace mounts)
- *   5. CLAUDE_CONFIG_DIR/sentinelone/credentials.json
- *   6. ~/.config/sentinelone/credentials.json
+ *   2. S1_CREDS_FILE (explicit absolute path; recommended for team / VM deployments)
+ *   3. COWORK_WORKSPACE/credentials.json
+ *   4. Walk-up from cwd looking for credentials.json
+ *   5. ~/mnt/<any-folder>/credentials.json (Cowork workspace mounts)
+ *   6. CLAUDE_CONFIG_DIR/sentinelone/credentials.json
+ *   7. ~/.config/sentinelone/credentials.json
  */
 
 import { readFileSync, existsSync, readdirSync } from 'fs';
@@ -33,7 +34,18 @@ function tryLoad(dir) {
 }
 
 function discoverCredentials() {
-  // 1. COWORK_WORKSPACE env override
+  // 1. S1_CREDS_FILE — explicit absolute path. Useful for VM deployments and
+  //    secret-store integrations (Vault / Doppler / 1Password / sealed-secrets)
+  //    that render a credentials file to a known path at boot.
+  const credsFile = process.env.S1_CREDS_FILE;
+  if (credsFile && existsSync(credsFile)) {
+    try { return JSON.parse(readFileSync(credsFile, 'utf-8')); }
+    catch (e) {
+      process.stderr.write(`[credentials] S1_CREDS_FILE set but unreadable: ${e.message}\n`);
+    }
+  }
+
+  // 2. COWORK_WORKSPACE env override
   const ws = process.env.COWORK_WORKSPACE;
   if (ws) {
     const found = tryLoad(ws);

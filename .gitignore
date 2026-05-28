@@ -15,8 +15,11 @@ __pycache__/
 .venv/
 venv/
 
-# Test / scratch files
+# Test / scratch files (per-skill scratch dirs).
+# The MCP server's tests/ is real test code and must be committed.
 tests/
+!sentinelone-mcp/tests/
+!sentinelone-mcp/tests/**
 
 # OS / editor cruft
 .DS_Store
