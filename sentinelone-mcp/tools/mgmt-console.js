@@ -21,11 +21,35 @@
 
 import { apiGet, apiPost, apiPut, apiDelete, apiPatch, purpleAlertSummary, uamListAlerts, uamGetAlert, uamAddNote, uamSetStatus } from '../lib/s1.js';
 
+/**
+ * Defensive normalization for GET /cloud-detection/rules calls.
+ *
+ * Without `isLegacy=false`, the S1 API silently omits queryType="scheduled"
+ * PowerQuery rules from the response — no error, no warning, the response
+ * just lies by omission. Promoting "empty response" to "tenant has zero
+ * scheduled detections" without isLegacy=false is the failure mode this
+ * guard exists to prevent. Exported for unit testing.
+ */
+export function normalizeS1ApiGetParams(path, params) {
+  const p = { ...(params || {}) };
+  if (
+    typeof path === 'string' &&
+    /\/cloud-detection\/rules(\/|\?|$)/.test(path) &&
+    p.isLegacy === undefined &&
+    p.is_legacy === undefined
+  ) {
+    p.isLegacy = false;
+  }
+  return p;
+}
+
 export const tools = [
   // ─── s1_api_get ───────────────────────────────────────────────────────────
   {
     name: 's1_api_get',
-    description: `Generic GET request to the SentinelOne Management Console REST API (v2.1). Use for ALL read operations: listing, counting, and exporting. The S1 API uses GET for every read — listing, counting, and exporting are always GET, never POST. The path should start with /web/api/v2.1/. Returns raw JSON response. For paginated endpoints, use the cursor or skip/limit params. Count examples: path="/web/api/v2.1/agents/count" returns {"data":{"total":N}}; path="/web/api/v2.1/threats" params={"countOnly":true} returns pagination.totalItems. Export example: path="/web/api/v2.1/threats/export" (no extra params). Get agents by IDs: path="/web/api/v2.1/agents" params={"ids":"<id1>,<id2>"} (comma-separated query param).`,
+    description: `Generic GET request to the SentinelOne Management Console REST API (v2.1). Use for ALL read operations: listing, counting, and exporting. The S1 API uses GET for every read — listing, counting, and exporting are always GET, never POST. The path should start with /web/api/v2.1/. Returns raw JSON response. For paginated endpoints, use the cursor or skip/limit params. Count examples: path="/web/api/v2.1/agents/count" returns {"data":{"total":N}}; path="/web/api/v2.1/threats" params={"countOnly":true} returns pagination.totalItems. Export example: path="/web/api/v2.1/threats/export" (no extra params). Get agents by IDs: path="/web/api/v2.1/agents" params={"ids":"<id1>,<id2>"} (comma-separated query param).
+
+⚠️ CLOUD-DETECTION RULES — MANDATORY isLegacy=false: For ANY GET on /cloud-detection/rules (listing, name search, queryType filter, scope filter) you MUST pass params.isLegacy=false. Without it the API silently omits queryType="scheduled" PowerQuery rules and returns only events-type rules — there is no error, no warning, the response just lies by omission. This handler auto-injects isLegacy=false when it sees a /cloud-detection/rules path and the caller forgot it, but always pass it explicitly so it shows up in audit logs. Promoting "empty response" to "tenant has zero scheduled detections" without isLegacy=false is the failure mode this guard exists to prevent.`,
     inputSchema: {
       type: 'object',
       properties: {
@@ -35,14 +59,17 @@ export const tools = [
         },
         params: {
           type: 'object',
-          description: 'Query string parameters as key-value pairs, e.g. {"limit": 20, "sortBy": "createdAt"}.',
+          description: 'Query string parameters as key-value pairs, e.g. {"limit": 20, "sortBy": "createdAt"}. For /cloud-detection/rules listings ALWAYS include {"isLegacy": false}; the handler auto-injects it as a safety net but explicit is better.',
           additionalProperties: true,
         },
       },
       required: ['path'],
     },
     async handler({ path, params = {} }) {
-      const result = await apiGet(path, params);
+      // Safety net: /cloud-detection/rules silently hides scheduled
+      // PowerQuery rules unless isLegacy=false is passed.
+      const normalized = normalizeS1ApiGetParams(path, params);
+      const result = await apiGet(path, normalized);
       return JSON.stringify(result, null, 2);
     },
   },

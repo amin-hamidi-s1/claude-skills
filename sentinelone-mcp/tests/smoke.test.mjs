@@ -87,3 +87,52 @@ test('no removed tools sneak back in', () => {
     assert.ok(!names.has(r), `removed tool reintroduced: ${r}`);
   }
 });
+
+test('s1_api_get description warns about isLegacy=false on /cloud-detection/rules', () => {
+  const tool = ALL_TOOLS.find(t => t.name === 's1_api_get');
+  assert.ok(tool, 's1_api_get tool missing');
+  // The tool description that models see in the JSON schema must loudly
+  // flag the requirement, so even if the handler guard is bypassed Claude
+  // sees it in the tool list.
+  assert.match(tool.description, /isLegacy=false/i, 's1_api_get description must mention isLegacy=false');
+  assert.match(tool.description, /cloud-detection\/rules/i, 's1_api_get description must mention /cloud-detection/rules');
+});
+
+test('normalizeS1ApiGetParams auto-injects isLegacy=false on /cloud-detection/rules', async () => {
+  // Regression guard: without isLegacy=false the S1 API silently omits
+  // queryType="scheduled" PowerQuery rules and the caller gets a
+  // misleadingly-empty response. This was a repeated production failure
+  // before the auto-injection was added — do NOT remove this guard.
+  const { normalizeS1ApiGetParams } = await import('../tools/mgmt-console.js');
+
+  // 1. Missing isLegacy → injected as false
+  const a = normalizeS1ApiGetParams('/web/api/v2.1/cloud-detection/rules', { limit: 5 });
+  assert.equal(a.isLegacy, false, 'missing isLegacy must be injected as false');
+
+  // 2. Explicit isLegacy=true preserved (caller knows what they're doing)
+  const b = normalizeS1ApiGetParams('/web/api/v2.1/cloud-detection/rules', { isLegacy: true, limit: 5 });
+  assert.equal(b.isLegacy, true, 'explicit isLegacy=true must be preserved');
+
+  // 3. Explicit isLegacy=false preserved
+  const c = normalizeS1ApiGetParams('/web/api/v2.1/cloud-detection/rules', { isLegacy: false, limit: 5 });
+  assert.equal(c.isLegacy, false, 'explicit isLegacy=false must be preserved');
+
+  // 4. snake_case is_legacy also satisfies the guard
+  const d = normalizeS1ApiGetParams('/web/api/v2.1/cloud-detection/rules', { is_legacy: false });
+  assert.equal(d.isLegacy, undefined, 'snake_case is_legacy must short-circuit the inject');
+  assert.equal(d.is_legacy, false);
+
+  // 5. Sub-paths under cloud-detection/rules (e.g. /enable, /{id}) also get guarded
+  const e = normalizeS1ApiGetParams('/web/api/v2.1/cloud-detection/rules/2484136149984408477', {});
+  assert.equal(e.isLegacy, false, 'rule-detail path must also be guarded');
+
+  // 6. Unrelated paths must NOT have isLegacy added
+  const f = normalizeS1ApiGetParams('/web/api/v2.1/agents', {});
+  assert.equal(f.isLegacy, undefined, 'unrelated paths must not have isLegacy injected');
+  const g = normalizeS1ApiGetParams('/web/api/v2.1/threats', { limit: 10 });
+  assert.equal(g.isLegacy, undefined);
+
+  // 7. Defensive: undefined / null params still produce a valid object
+  const h = normalizeS1ApiGetParams('/web/api/v2.1/cloud-detection/rules', undefined);
+  assert.equal(h.isLegacy, false);
+});
