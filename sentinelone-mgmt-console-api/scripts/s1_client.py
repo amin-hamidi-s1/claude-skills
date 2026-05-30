@@ -472,6 +472,17 @@ class S1Client:
         if not path.startswith("/"):
             path = "/" + path
 
+        # HARDCODED GUARD — GET /cloud-detection/rules silently drops scheduled
+        # (queryType=scheduled) rules unless isLegacy=false is on the query string.
+        # This has bitten us repeatedly: "list my scheduled detections" returns 0
+        # when the parameter is omitted, even though scheduled rules exist and
+        # are visible in the console UI. Auto-inject isLegacy=false on every GET
+        # to the listing endpoint so callers cannot forget. Honor an explicit
+        # override if the caller already set isLegacy in params.
+        if method.upper() == "GET" and path.rstrip("/").endswith("/cloud-detection/rules"):
+            params = dict(params or {})
+            params.setdefault("isLegacy", "false")
+
         if self._is_cacheable(method, path):
             key = self._cache_key(path, params)
             with self._cache_lock:
