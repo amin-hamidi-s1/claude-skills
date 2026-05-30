@@ -21,6 +21,19 @@ Responses: 200 Success, 400 Invalid user input received. See error details for f
 
 Get a list of Custom Detection Rules for a given scope. <br>Note:  You can create and see rules only for your highest available scope. For example, if your username has an access level of scope Account, you cannot see rules created for the Global scope or rules created for a specific Site.
 
+> **⚠️ CRITICAL: pass `isLegacy=false` whenever you want to see scheduled rules.**
+> The default behaviour of this endpoint is to OMIT `queryType=scheduled` rules from the response.
+> No error is returned, no warning is logged — the response simply lists 0 scheduled rules.
+> If you ever want to claim "this tenant has no scheduled detections", you MUST have called this endpoint with `isLegacy=false` first. Without it, the absence of evidence is meaningless.
+>
+> Correct invocations (re-verified 2026-05):
+> - All rules: `GET /cloud-detection/rules?isLegacy=false&limit=200`
+> - Only scheduled: `GET /cloud-detection/rules?isLegacy=false&queryType=scheduled&limit=200`
+> - Only events: `GET /cloud-detection/rules?queryType=events&limit=200` (isLegacy not needed)
+> - Name search: `GET /cloud-detection/rules?isLegacy=false&name__contains=<text>`
+>
+> Combining `queryType=*` with `nameSubstring=*` returns HTTP 500. Use one filter at a time, or use `name__contains` (which works alongside `queryType`).
+
 Required permissions: `Custom Rules.view`
 
 Parameters:
