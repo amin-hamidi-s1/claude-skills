@@ -18,6 +18,58 @@ JSON, explain the logic behind workflows, and optionally submit them to a live c
 
 > **Sandbox proxy blocked?** If import/export API calls to `*.sentinelone.net` fail with a connection or proxy error inside the Claude sandbox, use the `sentinelone-mcp` server instead. It runs locally via `node` and bypasses the sandbox proxy entirely. Setup: add it to `claude_desktop_config.json` (see `sentinelone-mcp/README.md`). The MCP server exposes `ha_list_workflows`, `ha_get_workflow`, `ha_import_workflow`, and `ha_export_workflow` — all running from your machine against the Hyperautomation API.
 
+## Minimum viable workflow JSON (smoke test)
+
+Before building production workflows, validate your token + scope using the
+smallest payload the `/import` endpoint accepts: a manual trigger with no
+inputs. Use this to confirm the API path works end-to-end (import → activate)
+before iterating on real action graphs.
+
+```json
+{
+  "data": {
+    "name": "minimal-smoke-test",
+    "description": "validates the import path",
+    "actions": [
+      {
+        "action": {
+          "client_data": {
+            "collapsed": false,
+            "dimensions": { "height": 76.0, "width": 256.0 },
+            "position": { "x": 286.0, "y": -29.0 }
+          },
+          "connection_id": null,
+          "connection_name": null,
+          "data": {
+            "action_type": "manual_trigger",
+            "dynamic_properties": {},
+            "name": "Manual Trigger",
+            "static_payload": "{}",
+            "trigger_type": "dynamic"
+          },
+          "description": null,
+          "integration_id": null,
+          "tag": "core_action",
+          "type": "manual_trigger",
+          "use_connection_name": false
+        },
+        "connected_to": [],
+        "export_id": 0,
+        "parent_action": null
+      }
+    ]
+  }
+}
+```
+
+Notes:
+- `dynamic_properties: {}` is valid — the manual-trigger node renders with no input fields.
+- Activate the imported workflow with
+  `POST /workflows/{workflow_id}/{version_id}/activation?siteIds=<id>` (returns 204).
+- Don't forget the scope param: see `references/api-integration.md` for the
+  `siteIds=` pitfall (the wrong shape returns 403 "Insufficient permissions"
+  that looks like a missing role).
+
 ## How to use this skill
 
 When a user asks to build a workflow, follow this process:

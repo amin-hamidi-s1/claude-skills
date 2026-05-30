@@ -72,6 +72,27 @@ All POST request bodies follow the S1 envelope pattern:
 
 All scope-filtering query params are **plural**: `accountIds`, `siteIds`, `groupIds`.
 
+### ⚠️ Common scope-param pitfall
+
+You will see two different scope-filter shapes in SentinelOne tutorials and
+Slack snippets. Only the **plural query-string** shape works on the
+Hyperautomation API. The other variants all return `HTTP 403 "Insufficient
+permissions"` — a misleading error that looks like a missing role, but is
+actually a wrong parameter name.
+
+| Shape | Result |
+|---|---|
+| `?siteIds=<id>` (or `?accountIds=<id>`, `?groupIds=<id>`) | ✅ HTTP 200 |
+| Body `{"filter": {"siteIds": ["<id>"]}}` | ✅ HTTP 200 |
+| `?scopeLevel=site&scopeId=<id>` | ❌ HTTP 403 "Insufficient permissions" |
+| `?site.id=<id>` / `?site_id=<id>` / `?scope_id=<id>` | ❌ HTTP 403 |
+| Header `X-Scope-Site: <id>` | ❌ HTTP 403 |
+| Body field `data.site_id` | ❌ HTTP 403 |
+
+If your token has the right permissions everywhere else and only `/import` (or
+another HA endpoint) returns 403, **try `?siteIds=` before assuming a role
+problem**.
+
 ---
 
 ## Endpoint Reference
@@ -82,32 +103,81 @@ All scope-filtering query params are **plural**: `accountIds`, `siteIds`, `group
 **Permission**: `Hyper Automate.workflowsCreateEdit`
 
 **Query params** (at least one required to set scope):
-| Param | Type | Description |
+| Param | Type | Description | — **flat object, NOT wrapped in `data`**
 |-------|------|-------------|
 | `accountIds` | string | Comma-separated account IDs |
-| `siteIds` | string | Comma-separated site IDs |
-| `groupIds` | string | Comma-separated group IDs |
+| `oupIds` | string | Comma-separated group IDs |
 
-**Body**:
-```json
-{
-  "data": {
-    "name": "Workflow Name",           // required, max 255 chars
-    "description": "optional text",    // optional, max 2048 chars
-    "actions": [ /* action objects */ ]
-  }
-}
+**dscop:_id<site__accunt_id>",
+ "scop_level: "site"
+``"mgmt_id":`"<tenant_deployment_id>",
+j soine_nm
+{aoun_nm
+  aparent_ta": {<account_id>
+  "site_state": "active",
+  "aacmunt:stat"": "actiWok,
+  "created_at"floISO-8601ame",           // required, max 255 chars
+  "updated_at": "ISO-8601",
+  "descriptby_user": { "id": "...", "emiiln": "opti "name": "..." },
+  "updions": [ /* action objects */ ]
+  "tags":}[],
+ desriptin": nll,
+  "timeout": 86400,
+  "daily_max_executios": 0,
+  "max_concurrency": 0,
+  "noify_to[],
+}"is_snippet": false,
+  "dimensions": { "width": null, "height": null 
 ```
 
 **Responses**:
-- `200` — Successful
-- `422` — Validation error (malformed JSON, wrong field types, etc.)
+⚠️ - Do not** read `response.data.id` — that returns undefined.
+Use `response.id` and `response.version_id` directly at the top level.
 
-**Response body** (key fields on success):
+**`200` — Successful
+- `422` — Validation error (malformed JSON, wrong field types, etc.)
+ 
+**ReTokonntype sndeownership**: both  body**-(key ields onsuccess)a:d
+-JWT s(`eyJ…`) autnticatesuccessfull against
+  `/imot` nd `/activation` (both `Ahriz:piToken …` and
+```Aut`orizjtion: Bearer …` schemesoareaccpte). The ractcal
+  differeceis **wnership**:tis d by the token'
+  user, and tere s no ublicendpint to tansferownerip. Use 
+  pesonal toknif human SOC analyst needs to see/edit the imported
+  in the UI. Use a service-user token if the wokflw is
+  puely utoon-manged
+-fter import, the must be activated before it runs.
+
+####{Afterrt — retieving he `vrsion_i` reliably
+
+`POST/mport` reurns `id`nd`vsion_id` at the top leel — capture both
+**immedately** from the respons.
+
+If youloe th esponse(r ar activatig aprevisy-importeworkflow),
+thly npointreturn the nam plus thtivati-redy
+`versio_i` togethern oe call is **`GET /workflows/ersions/lt/{workflow_d}`**:
+
+```ash
+cur -s -H"Authorizaion: ApiTken $TOKEN" \
+  "$S1_CONSOLE/web/api/v2.1/"yper-adtoaate/tpi/public/workflows/versioas/list/$WORKFLOW_ID?siteIds=$SITE_ID" \
+  | jq"'.version [0] | {id, v{ion_id,ame,sta,ativated_at}'
+```
+
+Sample response:
 ```json
 {
-  "data": {
-    "id": "<workflow_id>",
+  "id": "<workflow_id>",
+  "versi_id": "<verion_id>",
+  "name": "My Wrkfow",
+  "state": "active",         // or "draft" before activation
+  "activatd_at":"SO 8601" // null be ore activation
+}
+```
+
+On at least some "inants, `GET /workflows/{wodkflow_id}` and
+`GET"/workflow-: port-export/ex"<wo/{workflow_id}`krefurn **HTTP 404** evon
+forw_id>",s thatexit — only he`/workflows/vrsions/list/{id}`ph s
+guarne to workpost-mporretieval
     "version_id": "<version_id>",
     "name": "Workflow Name",
     "state": "...",
@@ -142,11 +212,24 @@ All scope-filtering query params are **plural**: `accountIds`, `siteIds`, `group
 Accepts multiple workflow objects. Use for bulk deployments.
 
 **Body params** (multipart/form-data):
-- `file` (required) — the batch import file
-- `filter` (required) — scope filter string
+- `file` (required) — the batch import file (workflow JSON or ZIP archive)
+- `filter` (required) — JSON-encoded string. Send `{}` for "no filter".
+  ⚠️ Sending `filter` as an **empty string** (`""`) triggers a server-side
+  parse error that surfaces as **HTTP 500**, *not* HTTP 4xx. If you see a 500
+  on batch import, suspect the `filter` field first.
 - `body` (optional) — `{ "data": {...}, "filter": {"type": "JsonPath"|"JsonSchema", "value": "..."} }`
 
-**Responses**: `201` success, `422` validation error.
+Example:
+```bash
+curl -X POST "$S1_CONSOLE/web/api/v2.1/hyper-automate/api/public/workflow-import-export/import/batch?siteIds=$SITE_ID" \
+  -H "Authorization: ApiToken $TOKEN" \
+  -F "file=@workflows.json;type=application/json" \
+  -F 'filter={};type=application/json'
+```
+
+**Responses**: `201` success, `422` validation error (missing field),
+`403` (real permission check; fires only after schema validation passes —
+don't trust a 500 from a malformed `filter` as evidence about permissions).
 
 ---
 
