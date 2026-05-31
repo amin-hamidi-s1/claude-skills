@@ -70,6 +70,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -104,6 +105,42 @@ _WORKSPACE_CREDS_RELS = (
 )
 # Mount points under $HOME/mnt that are not user workspaces.
 _MNT_SKIP = frozenset({".claude", ".auto-memory", ".remote-plugins", "outputs", "uploads"})
+
+
+# ─── isLegacy=false safety net ────────────────────────────────────────────
+#
+# GET /cloud-detection/rules silently drops queryType="scheduled" PowerQuery
+# rules unless isLegacy=false is on the query string. There is no error and
+# no warning — the response just lies by omission. This is the #1 way
+# "list my scheduled detections" returns 0 when scheduled rules actually
+# exist. Auto-inject the parameter so callers cannot forget. Honors an
+# explicit override if the caller already set isLegacy in params.
+#
+# Mirrors normalizeS1ApiGetParams in sentinelone-mcp/tools/mgmt-console.js;
+# keep the two in sync. Regression test: tests/test_islegacy_guard.py.
+_CLOUD_DETECTION_RULES_RE = re.compile(r"/cloud-detection/rules(?:/[^/?]*)?/?$")
+
+
+def _maybe_inject_islegacy(
+    method: str,
+    path: str,
+    params: Optional[Dict[str, Any]],
+) -> Dict[str, Any]:
+    """Return a params dict with isLegacy=false injected when appropriate.
+
+    Triggers on GET to /cloud-detection/rules, /cloud-detection/rules/,
+    or /cloud-detection/rules/{id}. Always returns a fresh dict so the
+    caller's input is not mutated.
+    """
+    out = dict(params or {})
+    if method.upper() != "GET":
+        return out
+    if not _CLOUD_DETECTION_RULES_RE.search(path):
+        return out
+    if "isLegacy" in out or "is_legacy" in out:
+        return out
+    out["isLegacy"] = "false"
+    return out
 
 
 def _walk_up_for_workspace_creds() -> Optional[Path]:
@@ -472,16 +509,10 @@ class S1Client:
         if not path.startswith("/"):
             path = "/" + path
 
-        # HARDCODED GUARD — GET /cloud-detection/rules silently drops scheduled
-        # (queryType=scheduled) rules unless isLegacy=false is on the query string.
-        # This has bitten us repeatedly: "list my scheduled detections" returns 0
-        # when the parameter is omitted, even though scheduled rules exist and
-        # are visible in the console UI. Auto-inject isLegacy=false on every GET
-        # to the listing endpoint so callers cannot forget. Honor an explicit
-        # override if the caller already set isLegacy in params.
-        if method.upper() == "GET" and path.rstrip("/").endswith("/cloud-detection/rules"):
-            params = dict(params or {})
-            params.setdefault("isLegacy", "false")
+        # Auto-inject isLegacy=false on GET /cloud-detection/rules so scheduled
+        # PowerQuery rules don't get silently dropped. See _maybe_inject_islegacy
+        # for the contract; mirror it in sentinelone-mcp/tools/mgmt-console.js.
+        params = _maybe_inject_islegacy(method, path, params)
 
         if self._is_cacheable(method, path):
             key = self._cache_key(path, params)

@@ -955,12 +955,23 @@ Sliced parallel queries cannot be naively concatenated. Re-aggregation rules:
 
 For anything other than sum/min/max, run a final aggregating pass over the merged row set.
 
-## SentinelOne Custom Detection Rule (STAR) — Deployment Gotchas
+## SentinelOne Custom Detection Rule (STAR) — Hard Rules & Deployment Gotchas
+
+### ⛔ MANDATORY: Always pass `isLegacy=false` on `GET /web/api/v2.1/cloud-detection/rules`
+
+The default response from this endpoint filters to **legacy event-based rules only** and silently drops every modern PowerQuery scheduled rule. On a representative tenant the default returned 14 rules while `isLegacy=false` returned 58 (44 of which were scheduled). Omitting `isLegacy=false` is not a "smaller result set", it is a **wrong result set**, you will tell the user "no scheduled rules exist" when they do.
+
+**Rule:** every call to `/cloud-detection/rules` (list, count, paginate, filter by site/scope/severity) MUST include `params={"isLegacy": false, ...}`. There is no use case in this project where the legacy-only view is the correct view. The same applies to any rule-export, rule-count, or rule-history endpoint under `/cloud-detection/`.
+
+**Symptom you forgot:** the response total is suspiciously small (single digits or low teens), all `queryType` values are `"events"`, and you see zero `"scheduled"` rules.
+
+### Deployment gotchas
 
 When deploying STAR / Custom Detection rules via `POST /web/api/v2.1/cloud-detection/rules`:
 
 | Gotcha | Fix |
 |---|---|
+| Listing returns far fewer rules than expected; no `queryType: "scheduled"` rows | **Add `isLegacy=false` to the query params.** The default hides all non-legacy (PowerQuery / scheduled) rules. See hard-rule callout above. |
 | `400: queryLang "powerQuery" is not a valid choice` | The enum is `"1.0"` (S1QL/event search) or `"2.0"` (PowerQuery). For PowerQuery rules use `"queryLang": "2.0"` |
 | `400: can't apply mitigation actions on a scheduled rule` | `queryType: "scheduled"` rules MUST set `treatAsThreat: "UNDEFINED"` and `networkQuarantine: false`. The verdict surfaces via the rule severity, not via mitigation. |
 | `400: Field 'count_distinct' must be enclosed in a grouping function` | Scheduled-rule bodies only accept simple aggregates inside `group`. Replace `count_distinct(x)` with `count()` or with `group ... by x \| group count()` chained pattern. |

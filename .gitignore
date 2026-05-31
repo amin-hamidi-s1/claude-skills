@@ -16,10 +16,16 @@ __pycache__/
 venv/
 
 # Test / scratch files (per-skill scratch dirs).
-# The MCP server's tests/ is real test code and must be committed.
 tests/
+# The MCP server's tests/ is real test code and must be committed.
 !sentinelone-mcp/tests/
 !sentinelone-mcp/tests/**
+# Allow only the standalone isLegacy guard unit test (no network, no creds).
+# Live lifecycle tests under sentinelone-mgmt-console-api/tests/ that are
+# already tracked in git stay tracked; new files there remain ignored.
+!sentinelone-mgmt-console-api/tests/
+sentinelone-mgmt-console-api/tests/*
+!sentinelone-mgmt-console-api/tests/test_islegacy_guard.py
 
 # OS / editor cruft
 .DS_Store
