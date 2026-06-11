@@ -94,7 +94,7 @@ const PROMPTS = [
 
 export const SERVER_INFO = {
   name: 'sentinelone-mcp-server',
-  version: '1.1.0',
+  version: '1.2.0',
 };
 
 export const PROTOCOL_VERSION = '2024-11-05';
@@ -156,7 +156,6 @@ export async function dispatch(method, params, id) {
             configured: hasSdlCreds(),
             xdrUrl: c.SDL_XDR_URL || 'NOT SET',
             configWriteKey: !!c.SDL_CONFIG_WRITE_KEY,
-            logWriteKey: !!c.SDL_LOG_WRITE_KEY,
           },
           uamIngestApi: {
             configured: hasHecCreds(),

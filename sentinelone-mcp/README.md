@@ -31,7 +31,7 @@ See **[deploy/README.md](./deploy/README.md)** for the full deployment walkthrou
 | SDL API | `sdl_get_file` | sentinelone-sdl-api / sdl-dashboard / sdl-log-parser |
 | SDL API | `sdl_list_files` | sentinelone-sdl-api / sdl-dashboard / sdl-log-parser |
 | SDL API | `sdl_put_file` | sentinelone-sdl-api / sdl-dashboard / sdl-log-parser |
-| SDL API | `sdl_upload_logs` | sentinelone-sdl-api / sdl-log-parser |
+| SDL API | `hec_ingest` | sentinelone-sdl-api / sdl-log-parser |
 | Hyperautomation | `ha_archive_workflow` | sentinelone-hyperautomation |
 | Hyperautomation | `ha_export_workflow` | sentinelone-hyperautomation |
 | Hyperautomation | `ha_get_workflow` | sentinelone-hyperautomation |
@@ -72,7 +72,6 @@ Add this to `claude_desktop_config.json` (or `.mcp.json` for Claude Code):
         "S1_HEC_INGEST_URL":    "https://ingest.us1.sentinelone.net",
         "SDL_XDR_URL":          "https://xdr.us1.sentinelone.net",
         "SDL_LOG_READ_KEY":     "...",
-        "SDL_LOG_WRITE_KEY":    "...",
         "SDL_CONFIG_READ_KEY":  "...",
         "SDL_CONFIG_WRITE_KEY": "..."
       }
@@ -131,7 +130,7 @@ Cmd+Q and reopen Claude Desktop. SentinelOne credentials live on the VM in `/etc
 
 `S1_CONSOLE_URL` and `S1_CONSOLE_API_TOKEN` are sufficient for the PowerQuery, Mgmt Console REST, Purple AI summary, and UAM tools (16 of the 26).
 
-`S1_HEC_INGEST_URL` is **required** for the three UAM Ingest tools (`uam_ingest_alert`, `uam_post_indicators`, `uam_post_alert`). Without it those tools error at call time, the rest still work.
+`S1_HEC_INGEST_URL` is **required** for the three UAM Ingest tools (`uam_ingest_alert`, `uam_post_indicators`, `uam_post_alert`) and for `hec_ingest`. Without it those tools error at call time; the rest still work.
 
 `SDL_*` keys gate the SDL tools as follows:
 
@@ -139,10 +138,9 @@ Cmd+Q and reopen Claude Desktop. SentinelOne credentials live on the VM in `/etc
 |----------|-------------|--------------|
 | `S1_CONSOLE_URL` | Console URL, e.g. `https://usea1-acme.sentinelone.net` | All Mgmt + PowerQuery tools |
 | `S1_CONSOLE_API_TOKEN` | Mgmt Console API token (Settings → Users → Service Users) | All Mgmt + PowerQuery + UAM tools |
-| `S1_HEC_INGEST_URL` | HEC ingest host, e.g. `https://ingest.us1.sentinelone.net` | `uam_ingest_alert`, `uam_post_indicators`, `uam_post_alert` |
+| `S1_HEC_INGEST_URL` | HEC ingest host, e.g. `https://ingest.us1.sentinelone.net` | `uam_ingest_alert`, `uam_post_indicators`, `uam_post_alert`, `hec_ingest` |
 | `SDL_XDR_URL` | SDL tenant URL, e.g. `https://xdr.us1.sentinelone.net` | All `sdl_*` tools and `powerquery_schema_discover` |
 | `SDL_LOG_READ_KEY` | SDL Log Read key | SDL query operations |
-| `SDL_LOG_WRITE_KEY` | SDL Log Write key (console JWT NOT accepted by this endpoint) | `sdl_upload_logs` |
 | `SDL_CONFIG_READ_KEY` | SDL Config Read key | `sdl_list_files`, `sdl_get_file` |
 | `SDL_CONFIG_WRITE_KEY` | SDL Config Write key | `sdl_put_file`, `sdl_delete_file` |
 
@@ -459,7 +457,7 @@ sentinelone-mcp/
     auth.js                   Bearer token allowlist with SIGHUP reload
     credentials.js            S1 + SDL credential resolution
     s1.js                     Mgmt REST + LRQ PowerQuery + Purple AI + UAM GraphQL
-    sdl.js                    SDL config files + V1 query + uploadLogs
+    sdl.js                    SDL config files + V1 query
     uam-ingest.js             HEC alert/indicator ingestion
   tools/
     powerquery.js             PowerQuery enumerate/run/schema-discover
@@ -487,7 +485,6 @@ sentinelone-mcp/
 | UAM GraphQL | `Authorization: ApiToken <jwt>` | `S1_CONSOLE_API_TOKEN` |
 | UAM HEC ingest | `Authorization: Bearer <jwt>` | `S1_CONSOLE_API_TOKEN` |
 | SDL config ops | `Authorization: Bearer <key>` | `SDL_CONFIG_WRITE_KEY` or console JWT |
-| SDL uploadLogs | `Authorization: Bearer <key>` | `SDL_LOG_WRITE_KEY` only (console JWT rejected) |
 
 ## Testing
 

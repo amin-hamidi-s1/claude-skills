@@ -31,7 +31,7 @@ const EXPECTED_TOOLS = [
   'sdl_get_file',
   'sdl_put_file',
   'sdl_delete_file',
-  'sdl_upload_logs',
+  'hec_ingest',
   // Hyperautomation (5)
   'ha_list_workflows',
   'ha_get_workflow',
@@ -45,7 +45,7 @@ const EXPECTED_TOOLS = [
 ];
 
 test('server version is current', () => {
-  assert.equal(SERVER_INFO.version, '1.1.0');
+  assert.equal(SERVER_INFO.version, '1.2.0');
 });
 
 test('ALL_TOOLS exposes exactly 26 tools', () => {
