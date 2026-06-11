@@ -95,7 +95,7 @@ The plugin bundles every skill; installing it is sufficient. No individual skill
 
 Four steps:
 
-1. `docker pull ghcr.io/pmoses-s1/s1-mcps:1.1.0`
+1. `docker pull ghcr.io/pmoses-s1/s1-mcps:1.2.1`
 2. Paste the [Docker MCP config](./docs/docker.md#step-2-configure-mcp-servers) into `claude_desktop_config.json` and replace the placeholders with your tokens and region URLs.
 3. Install the [`.plugin` file](./sentinelone-skills-plugin/dist/) via Cowork → Customize → Browse plugins.
 4. Create a Cowork project named `PrincipalSOCAnalyst`, open it, and run `smoke test s1 skills` to verify.
@@ -351,7 +351,7 @@ For a team that wants one shared `sentinelone-mcp` instance instead of an instal
 
 Upgrades:
 
-- **Docker**: bump the tag in `claude_desktop_config.json` (e.g. `:1.1.0` to `:1.2.0`) and restart Claude Desktop. The new image pulls on first launch.
+- **Docker**: bump the tag in `claude_desktop_config.json` (e.g. `:1.2.0` to `:1.2.1`) and restart Claude Desktop. The new image pulls on first launch.
 - **npx/uvx**: effectively free; `npx -y` and `uvx` re-resolve the MCP servers to the latest published version on each Claude Desktop launch.
 - **Plugin**: single-file replace via Cowork → Customize → Browse plugins, regardless of which install path you chose.
 

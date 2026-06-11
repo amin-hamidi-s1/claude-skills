@@ -6,7 +6,7 @@
 #   docker/build.sh                   # local single-arch build, tag s1-mcps:<version>
 #   PUSH=true docker/build.sh         # multi-arch build + push to ghcr.io
 #   TAG=dev docker/build.sh           # override tag
-#   S1_MCP_VERSION=1.1.0 docker/build.sh   # override a pin
+#   S1_MCP_VERSION=1.2.1 docker/build.sh   # override a pin
 #
 # All version pins live in the "Pinned versions" block below. Bump them
 # there and the GHA workflow at .github/workflows/docker-publish.yml,
