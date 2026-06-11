@@ -52,9 +52,11 @@ See **[deploy/README.md](./deploy/README.md)** for the full deployment walkthrou
 
 ## Quick install
 
-Two paths, pick one:
+Three paths, pick the one that matches your setup:
 
-### Easiest: `npx` via Claude Desktop / Claude Code / Cowork
+### A. Local single-user via `npx` (Claude Desktop / Claude Code / Cowork)
+
+MCP runs as a subprocess on your machine, talking SentinelOne APIs directly. Credentials live in the Claude config `env` block.
 
 Add this to `claude_desktop_config.json` (or `.mcp.json` for Claude Code):
 
@@ -81,15 +83,49 @@ Add this to `claude_desktop_config.json` (or `.mcp.json` for Claude Code):
 
 Restart Claude Desktop. `npx -y` caches the package on first launch.
 
-### Reproducible: install script
+### B. Reproducible: install script
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/pmoses-s1/claude-skills/main/sentinelone-mcp/deploy/install.sh | bash
 ```
 
-This sets up a per-user npm prefix if needed, installs the package, drops a credentials skeleton at `~/.config/sentinelone/credentials.json` (mode 0600), and prints the wiring instructions for Claude Desktop.
+Sets up a per-user npm prefix if needed, installs the package, drops a credentials skeleton at `~/.config/sentinelone/credentials.json` (mode 0600), and prints the wiring instructions for Claude Desktop.
 
 For VM deployments, the same script in `--server` mode does everything (system user, systemd unit, initial bearer token, service start). See [deploy/README.md](./deploy/README.md).
+
+### C. Claude Desktop connecting to a team VM (stdio bridge)
+
+When the MCP is running as a shared service on a Linux VM (deploy topology C in [deploy/README.md](./deploy/README.md)) and you're connecting from Claude Desktop, you need a small stdio↔HTTPS shim because Claude Desktop's stable build doesn't accept `type: "http"` configs. (Claude Cowork and Claude Code do; see "[Calling the HTTP endpoint directly](#calling-the-http-endpoint-directly)" for the native `type: "http"` form.)
+
+The bridge is a 40-line zero-dependency Node script shipped at [`deploy/bridge/sentinelone-mcp-bridge.mjs`](./deploy/bridge/sentinelone-mcp-bridge.mjs).
+
+Each team member installs the script once:
+
+```bash
+mkdir -p ~/.local/bin
+curl -fsSL https://raw.githubusercontent.com/pmoses-s1/claude-skills/main/sentinelone-mcp/deploy/bridge/sentinelone-mcp-bridge.mjs \
+  -o ~/.local/bin/sentinelone-mcp-bridge.mjs
+chmod +x ~/.local/bin/sentinelone-mcp-bridge.mjs
+```
+
+Then adds this block to `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "sentinelone-mcp": {
+      "command": "node",
+      "args": ["/Users/<you>/.local/bin/sentinelone-mcp-bridge.mjs"],
+      "env": {
+        "MCP_URL":    "https://mcp.example.internal:8764/mcp",
+        "MCP_BEARER": "<your personal bearer token>"
+      }
+    }
+  }
+}
+```
+
+Cmd+Q and reopen Claude Desktop. SentinelOne credentials live on the VM in `/etc/sentinelone-mcp/credentials.json` — only the bearer token sits in each user's local Claude config. Full setup + smoke-test instructions at [`deploy/bridge/README.md`](./deploy/bridge/README.md).
 
 ## Credentials
 
