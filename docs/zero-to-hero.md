@@ -372,7 +372,7 @@ affected endpoint, creates an IOC for the SHA1 hash, and sends a Slack
 notification to #soc-alerts.
 ```
 
-What you'll get: workflow JSON ready to import. If you ask Claude to import it, it does so via `ha_import_workflow`. Important note: workflows imported with a service user token are invisible to human users in the console UI. If the workflow needs to be visible and editable in the UI, use a personal console user token.
+What you'll get: workflow JSON ready to import. If you ask Claude to import it, it does so via `ha_import_workflow`. Important note: workflows imported with a service user token are invisible to human users in the console UI. To surface one quickly, ask Claude to enable then deactivate it; for a permanent fix, use a personal console user token.
 
 ### SOC reporting
 
@@ -416,7 +416,10 @@ Fall back to per-skill `.skill` files in [`sentinelone-skills-plugin/dist/`](../
 
 ### "I imported a workflow but I can't see it in the console UI"
 
-Workflows imported with a service user token are invisible to human users. Generate a personal console user token, set `S1_CONSOLE_API_TOKEN` to that token in `claude_desktop_config.json`, and re-import.
+Workflows imported with a service user token are invisible to human users. Two ways to fix it:
+
+- **Quickest, no token change:** ask Claude to enable the workflow and then deactivate it. That toggle surfaces it in the console UI without touching your config.
+- **Permanent:** generate a personal console user token, set `S1_CONSOLE_API_TOKEN` to that token in `claude_desktop_config.json`, and re-import.
 
 ### "Claude said something I don't believe"
 
