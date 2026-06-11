@@ -150,6 +150,8 @@ Each user adds the shared server to their own Claude config. Their personal bear
 
 `purple-mcp` and `virustotal` stay per-laptop. Only `sentinelone-mcp` is served from the VM.
 
+> **Claude Desktop users:** the `type: "http"` form above only works in Claude Cowork and Claude Code. Claude Desktop's stable build rejects it with "not valid MCP server configuration". Use the stdio bridge instead, documented in [`sentinelone-mcp/deploy/bridge/README.md`](../sentinelone-mcp/deploy/bridge/README.md). The bridge is a 40-line zero-dep Node script that wraps the remote HTTPS endpoint as a local stdio MCP.
+
 ## Verifying end-to-end
 
 From any team member's machine, replacing `$TOKEN` with their bearer token:

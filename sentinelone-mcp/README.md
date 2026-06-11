@@ -182,6 +182,221 @@ Every authenticated HTTP request emits a structured stderr line that systemd cap
 [audit] 2026-05-28T17:03:11.221Z | -     | -          | -                  | 401 unauthorized
 ```
 
+## Calling the HTTP endpoint directly
+
+You don't need an MCP client library. The HTTP transport is plain JSON-RPC 2.0 over `POST`, with bearer auth in the `Authorization` header. Any HTTP client works — `curl`, Python `requests`, Node `fetch`, Go `net/http`, etc. This is how you'd integrate from a custom script, a CI job, or a non-MCP tool that just needs to call SentinelOne via the same wrapped surface.
+
+> **Ready-made check:** [`scripts/smoke-test-http.sh`](./scripts/smoke-test-http.sh) runs the six contract checks documented below (healthz, initialize, tools/list, tools/call, bad-bearer 401, unknown-method JSON-RPC error) and prints PASS/FAIL. Run as `MCP_HOST=<host:port> MCP_BEARER=<token> bash sentinelone-mcp/scripts/smoke-test-http.sh`. Good for new-team-member onboarding and post-rotation validation.
+
+### Endpoint contract
+
+| Item | Value |
+|---|---|
+| Method | `POST` |
+| URL | `https://<host>:<port>/mcp` (path is `/mcp` by default; configurable with `--path`) |
+| `Content-Type` | `application/json` |
+| `Authorization` | `Bearer <token>` (one of the tokens in `MCP_BEARER_TOKENS_FILE`) |
+| Body | JSON-RPC 2.0 envelope |
+| Response | JSON-RPC 2.0 envelope (`result` on success, `error` on failure) |
+
+Health probe (no auth, no JSON): `GET /healthz` returns `200 ok`.
+
+### Initialize, then list tools, then call one (curl)
+
+```bash
+HOST=mcp.s1.internal
+TOKEN='your-bearer-token-here'
+
+# 1. initialize (required first call per spec; advertises protocol version and capabilities)
+curl -s -X POST "https://$HOST/mcp" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {
+          "protocolVersion": "2024-11-05",
+          "capabilities": {},
+          "clientInfo": { "name": "my-script", "version": "1.0" }
+        }
+      }'
+# -> {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2024-11-05","capabilities":{...},"serverInfo":{...}}}
+
+# 2. list every tool the server exposes
+curl -s -X POST "https://$HOST/mcp" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+  | jq '.result.tools | length'
+# -> 26
+
+# 3. call a tool (here: list custom detection rules with the mandatory isLegacy=false)
+curl -s -X POST "https://$HOST/mcp" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "tools/call",
+        "params": {
+          "name": "s1_api_get",
+          "arguments": {
+            "path": "/web/api/v2.1/cloud-detection/rules",
+            "params": { "isLegacy": false, "limit": 50 }
+          }
+        }
+      }' \
+  | jq '.result.content[0].text | fromjson | .pagination.totalItems'
+```
+
+### Python (requests)
+
+```python
+import json
+import requests
+
+URL    = "https://mcp.s1.internal/mcp"
+TOKEN  = "your-bearer-token-here"
+HEADERS = {
+    "Authorization": f"Bearer {TOKEN}",
+    "Content-Type":  "application/json",
+}
+
+def rpc(method, params=None, id=1):
+    body = {"jsonrpc": "2.0", "id": id, "method": method}
+    if params is not None:
+        body["params"] = params
+    r = requests.post(URL, headers=HEADERS, json=body, timeout=30)
+    r.raise_for_status()
+    return r.json()
+
+# initialize once per session
+rpc("initialize", {
+    "protocolVersion": "2024-11-05",
+    "capabilities": {},
+    "clientInfo": {"name": "python-client", "version": "1.0"},
+}, id=0)
+
+# list tools
+tools = rpc("tools/list", id=1)["result"]["tools"]
+print(f"{len(tools)} tools available")
+
+# call a tool
+resp = rpc("tools/call", {
+    "name": "powerquery_run",
+    "arguments": {
+        "query": "dataSource.name=* | group count=count() by dataSource.name | sort -count | limit 10",
+        "hours": 24,
+    },
+}, id=2)
+
+# Tool results live in result.content[0].text as a JSON string.
+payload = json.loads(resp["result"]["content"][0]["text"])
+print(json.dumps(payload, indent=2))
+```
+
+### Node (built-in fetch, Node 18+)
+
+```javascript
+const URL    = 'https://mcp.s1.internal/mcp';
+const TOKEN  = process.env.MCP_BEARER;
+
+async function rpc(method, params, id = 1) {
+  const body = { jsonrpc: '2.0', id, method };
+  if (params !== undefined) body.params = params;
+  const res = await fetch(URL, {
+    method:  'POST',
+    headers: {
+      'Authorization': `Bearer ${TOKEN}`,
+      'Content-Type':  'application/json',
+    },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+  return res.json();
+}
+
+await rpc('initialize', {
+  protocolVersion: '2024-11-05',
+  capabilities: {},
+  clientInfo: { name: 'node-client', version: '1.0' },
+}, 0);
+
+const { result } = await rpc('tools/list', null, 1);
+console.log(`${result.tools.length} tools available`);
+
+const call = await rpc('tools/call', {
+  name: 'uam_list_alerts',
+  arguments: { first: 20, status: 'NEW' },
+}, 2);
+console.log(JSON.parse(call.result.content[0].text));
+```
+
+### JSON-RPC envelope shapes
+
+**Success response:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": { ... method-specific payload ... }
+}
+```
+
+**Error response:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "error": {
+    "code": -32602,
+    "message": "Tool not found: bad_tool_name"
+  }
+}
+```
+
+**Notifications** (one-way messages with no `id`, e.g. `notifications/initialized`):
+
+```bash
+curl -i -s -X POST "https://$HOST/mcp" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","method":"notifications/initialized"}'
+# -> HTTP/2 202 (no body, per JSON-RPC spec)
+```
+
+### Error codes you'll actually see
+
+| HTTP | JSON-RPC code | Meaning |
+|---|---|---|
+| 200 | (none, has `result`) | Success |
+| 200 | `-32601` | Method not found (e.g. typo in method name) |
+| 200 | `-32602` | Invalid params (tool not found, missing required arg) |
+| 200 | `-32603` | Tool handler threw — upstream S1 API error usually |
+| 400 | `-32700` | Parse error (malformed JSON body) |
+| 400 | `-32600` | Invalid request (e.g. JSON-RPC batch — not supported) |
+| 401 | `-32001` | Missing or invalid bearer token |
+| 405 | (none) | Wrong HTTP method on `/mcp` (only POST is accepted) |
+| 413 | `-32600` | Body exceeds 4 MB |
+
+### Tool inputs and outputs
+
+Every tool's input schema is documented in the `tools/list` response (look at the `inputSchema` JSON Schema on each tool). The response shape is always:
+
+```json
+{
+  "content": [
+    { "type": "text", "text": "<JSON-encoded result>" }
+  ],
+  "isError": false
+}
+```
+
+Parse `content[0].text` as JSON to get the actual data the tool returned. Tool-level errors set `isError: true` and put the error text in the same field.
+
 ## CLI reference
 
 ```
