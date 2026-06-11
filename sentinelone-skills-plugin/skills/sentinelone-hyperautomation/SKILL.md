@@ -232,3 +232,26 @@ Cowork sandbox proxy entirely. Use `ha_list_workflows`, `ha_get_workflow`, `ha_i
 and `ha_export_workflow` directly instead of falling back to the `sentinelone-mgmt-console-api`
 skill scripts. The MCP server runs locally on your machine and makes direct HTTPS calls to
 `*.sentinelone.net` without proxy interference.
+
+### Deployment gotchas (confirmed 2026-06-11 on usea1-purple)
+
+- **`ha_import_workflow` does not scope to a site.** It posts to `/import` with no `siteIds`, so
+  on a site-scoped tenant it returns the misleading `403 "Insufficient permissions"` — not a role
+  problem. For a site-scoped deploy, call the REST endpoint directly with the scope param:
+  `POST /web/api/v2.1/hyper-automate/api/public/workflow-import-export/import?siteIds=<id>` with
+  body `{"data": <workflow>}` (e.g. via the `sentinelone-mgmt-console-api` POST helper). Same
+  applies to `activation` and `deactivate` — always append `?siteIds=<id>`.
+- **There is no in-place update.** Import always creates a NEW workflow. Re-importing a name that
+  already exists succeeds but the console auto-appends ` (1)`, ` (2)`, … to the name. To "edit" a
+  deployed workflow you must delete/archive the old one and re-import (or edit it in the UI).
+- **`ha_archive_workflow` was unreliable** — it hit `/hyper-automate/api/v1/workflows/archive` and
+  returned `500 Internal server error`. The public API exposes no workflow delete/archive endpoint
+  (only `deactivate`), so removing a workflow may require the console UI. (Needs re-confirmation.)
+- **Activation can fail with `400 "Some actions in this workflow requires configuration"`** when an
+  integration-backed action has no bound connection. Bind the connection (Hyperautomation →
+  Integrations) before activating. (Observed on a loop-based workflow; simpler workflows with the
+  same unbound integration activated fine, so the exact trigger is unconfirmed.)
+- **Publishing without activating is UI-only.** The public API has no "publish to team library"
+  call; the only programmatic way to make a private draft visible to the team is to activate it
+  (activation auto-publishes). To get "shared but not running", activate then deactivate — the
+  workflow stays published/visible and stops on the schedule.

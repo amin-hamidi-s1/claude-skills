@@ -34,7 +34,6 @@ c = SDLClient()
 c.keys["log_read_key"] = ""
 c.keys["config_read_key"] = ""
 c.keys["config_write_key"] = ""
-c.keys["log_write_key"] = ""
 
 schemas = {}
 # Iterate over EVERY source returned by Step 1 enumeration — not a curated subset.
@@ -855,7 +854,7 @@ This environment has multiple specialised skills installed. **Use them eagerly.*
 | `sentinelone-skills:sentinelone-sdl-api` | Reading or writing SDL configuration files (parsers, dashboards, lookups), ingesting custom logs, V1 query for ad-hoc <24h stats | `SDLClient.put_file`, `get_file`, `list_files`; ingestion methods; key-matrix auto-routing |
 | `sentinelone-skills:sentinelone-sdl-dashboard` | Building or editing any SDL dashboard JSON | Panel-type cheatsheet, community examples, query performance rules, parameters & filters |
 | `sentinelone-skills:sentinelone-hyperautomation` | Authoring SOAR / playbook / alert-response workflow JSON | Workflow envelope, building blocks, action types, integration warnings, examples |
-| `sentinelone-skills:sentinelone-sdl-log-parser` | Authoring or debugging an SDL `/logParsers/` parser file (CEF, syslog, key=value, multi-line) | Parser DSL, end-to-end validation via `putFile → uploadLogs → query` |
+| `sentinelone-skills:sentinelone-sdl-log-parser` | Authoring or debugging an SDL `/logParsers/` parser file (CEF, syslog, key=value, multi-line) | Parser DSL, end-to-end validation via `putFile → hec_ingest → query` |
 | `mcp__purple-mcp__*` (built-in MCP) | First-line PowerQuery hunts, alert triage, threat-intel enrichment | Auto-authenticated; preferred for quick hunts and 24h stats |
 | Threat-intel MCP (default bundle exposes `mcp__virustotal__*`; substitute your provider's tool prefix if different) | **Mandatory**, every IOC enrichment | File / IP / domain / URL lookup + relationship pivots. Default-bundle (VirusTotal) tool names: `get_file_report`, `get_ip_report`, `get_domain_report`, `get_url_report`, plus all relationship pivots |
 | `docx` | CISO / leadership reports as `.docx` | docx-js Node lib, validated output, table styling rules |

@@ -80,8 +80,8 @@ Upload or update a configuration file on SDL. Used for deploying parsers and das
 **`sdl_delete_file`**
 Delete a configuration file from SDL by path.
 
-**`sdl_upload_logs`**
-Ingest events into SDL via the HEC log write endpoint. Requires `SDL_LOG_WRITE_KEY` (the console JWT is rejected for this operation). Used for ingesting custom telemetry or test events during parser development.
+**`hec_ingest`**
+Ingest raw logs/events into SDL via the HEC (HTTP Event Collector) endpoint. Applies a named parser via `?sourcetype` and lands the data for Event Search, PowerQuery, and detection rules. Posts to `S1_HEC_INGEST_URL` with `Authorization: Bearer <S1_CONSOLE_API_TOKEN>`; the `S1-Scope` header (accountId or accountId:siteId) is required. Replaces the removed `sdl_upload_logs`. Used for ingesting custom telemetry or test events during parser development.
 
 ### Hyperautomation tools
 
@@ -170,6 +170,6 @@ Convert ISO 8601 timestamps to Unix milliseconds.
 | Agents, threats, sites, groups, policies (REST) | `s1_api_get` / `s1_api_post` |
 | Create/update/delete detection rules or exclusions | `s1_api_post` / `s1_api_put` / `s1_api_delete` |
 | Deploy parser or dashboard to SDL | `sdl_put_file` |
-| Ingest custom log events | `sdl_upload_logs` |
+| Ingest custom log events | `hec_ingest` |
 | Import Hyperautomation workflow | `ha_import_workflow` |
 | Enrich IOC (IP, hash, domain, URL) | Threat-intel MCP tools (default bundle: virustotal-mcp; substitute your provider's tools if different) |

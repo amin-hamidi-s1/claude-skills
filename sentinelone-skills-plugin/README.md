@@ -30,7 +30,6 @@ Set these environment variables once and all skills pick them up automatically.
 | Variable | Value | How to get it |
 |----------|-------|---------------|
 | `SDL_XDR_URL` | Your SDL tenant URL, e.g. `https://xdr.us1.sentinelone.net` | Region-specific; see [SentinelOne Endpoint URLs by Region](https://community.sentinelone.com/s/article/000004961) |
-| `SDL_LOG_WRITE_KEY` | Log Write key, only needed for `uploadLogs` | In Singularity Data Lake → menu next to username → API Keys → Log Access Keys → New Key (Log Write Access). See [SDL API Keys](https://community.sentinelone.com/s/article/000006763) |
 | `SDL_CONFIG_WRITE_KEY` | Config Write key, only needed for `putFile` (parser/dashboard deploy) | In Singularity Data Lake → menu next to username → API Keys → Configuration Access Keys → New Key (Configuration Write Access). See [SDL API Keys](https://community.sentinelone.com/s/article/000006763) |
 
 `S1_CONSOLE_API_TOKEN` alone is enough for SDL query and config-read workflows. Console tokens support the SDL API from Management version Z SP5+; the same JWT covers both. (The legacy `SDL_CONSOLE_API_TOKEN` key is still recognised as a deprecated alias and emits a one-time deprecation warning.)
@@ -54,7 +53,6 @@ If you have `sentinelone-mcp` installed, credentials are set in `claude_desktop_
         "S1_CONSOLE_API_TOKEN": "eyJ...your-token...",
         "S1_HEC_INGEST_URL":    "https://ingest.us1.sentinelone.net",
         "SDL_XDR_URL":          "https://xdr.us1.sentinelone.net",
-        "SDL_LOG_WRITE_KEY":    "0Z1Fy0...your-log-write-key...",
         "SDL_LOG_READ_KEY":     "0tzj...your-log-read-key...",
         "SDL_CONFIG_WRITE_KEY": "0mXas6PD...your-config-write-key...",
         "SDL_CONFIG_READ_KEY":  "0MQTx...your-config-read-key..."
@@ -74,12 +72,11 @@ Drop a `credentials.json` file directly into your Cowork project folder. The plu
   "S1_CONSOLE_API_TOKEN": "eyJ...your-token...",
   "S1_HEC_INGEST_URL": "https://ingest.us1.sentinelone.net",
   "SDL_XDR_URL": "https://xdr.us1.sentinelone.net",
-  "SDL_LOG_WRITE_KEY": "0Z1Fy0...your-log-write-key...",
   "SDL_CONFIG_WRITE_KEY": "0mXas6PD...your-config-write-key..."
 }
 ```
 
-Only include the keys you need. `S1_CONSOLE_URL` + `S1_CONSOLE_API_TOKEN` covers most skills (including SDL query and config methods). Add `SDL_*` keys only if you need `uploadLogs` (`SDL_LOG_WRITE_KEY`) or parser/dashboard deploy (`SDL_CONFIG_WRITE_KEY`).
+Only include the keys you need. `S1_CONSOLE_URL` + `S1_CONSOLE_API_TOKEN` covers most skills (including SDL query and config methods, plus HEC log ingest via `S1_HEC_INGEST_URL`). Add `SDL_CONFIG_WRITE_KEY` only if you need parser/dashboard deploy (`putFile`).
 
 Resolution order (highest priority wins):
 1. Environment variables set via `sentinelone-mcp` in `claude_desktop_config.json`

@@ -57,7 +57,7 @@ All 26 sentinelone-mcp tools were exercised against the live demo tenant:
 | `sdl_get_file` | Download parser JSON | PASSED |
 | `sdl_put_file` | Deploy dashboard JSON to SDL | PASSED |
 | `sdl_delete_file` | Delete test configuration file | PASSED |
-| `sdl_upload_logs` | Ingest test events via HEC | PASSED |
+| `hec_ingest` | Ingest test events via HEC | PASSED |
 | `ha_list_workflows` | List all workflows on tenant | PASSED |
 | `ha_get_workflow` | Fetch single workflow | PASSED |
 | `ha_import_workflow` | Import minimal manual-trigger workflow | PASSED |
@@ -97,7 +97,7 @@ Field schemas and usage patterns confirmed through live testing that are essenti
 
 ### UAM Alert Interface (HEC ingest)
 
-- `SDL_LOG_WRITE_KEY` is required for HEC ingest; the console JWT (`S1_CONSOLE_API_TOKEN`) is not accepted for this operation
+- HEC ingest uses the console JWT (`S1_CONSOLE_API_TOKEN`) as the Bearer, posted to `S1_HEC_INGEST_URL`; the `S1-Scope` header (accountId or accountId:siteId) is required
 - Multi-indicator stitching (3+ indicators linked to one alert) requires up to a 2-minute grace window; typically 2 of 3 indicators land in time
 - Ingested alerts do not populate `assets[].agentUuid`; real agent linkage comes from S1 agent detections, not synthetic ingest
 - The `metadata.product.name` + `metadata.product.vendor_name` envelope controls alert categorization

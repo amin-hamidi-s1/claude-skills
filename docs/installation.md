@@ -47,7 +47,6 @@ All three servers run from public package registries: `sentinelone-mcp` and `@bu
         "S1_CONSOLE_API_TOKEN": "eyJ...your-api-token...",
         "S1_HEC_INGEST_URL": "https://ingest.us1.sentinelone.net",
         "SDL_XDR_URL": "https://xdr.us1.sentinelone.net",
-        "SDL_LOG_WRITE_KEY": "your-log-write-key",
         "SDL_LOG_READ_KEY": "your-log-read-key",
         "SDL_CONFIG_WRITE_KEY": "your-config-write-key",
         "SDL_CONFIG_READ_KEY": "your-config-read-key"
@@ -191,10 +190,9 @@ Resolution order (highest priority wins):
 | Credential key | Required for | How to get it |
 |---|---|---|
 | `S1_CONSOLE_URL` | All management console skills | Your console URL, e.g. `https://usea1-acme.sentinelone.net` |
-| `S1_CONSOLE_API_TOKEN` | `sentinelone-mgmt-console-api`, `sentinelone-powerquery`, plus SDL query and config methods (not `uploadLogs`) | Settings → Users → Service Users → Create New Service User → copy the API token. The same JWT works for the SDL API from Management version Z SP5+. See [Creating service users](https://community.sentinelone.com/s/article/000005291) and [SDL API Keys](https://community.sentinelone.com/s/article/000006763) |
+| `S1_CONSOLE_API_TOKEN` | `sentinelone-mgmt-console-api`, `sentinelone-powerquery`, SDL query and config methods, plus HEC log ingest (`hec_ingest`) | Settings → Users → Service Users → Create New Service User → copy the API token. The same JWT works for the SDL API from Management version Z SP5+. See [Creating service users](https://community.sentinelone.com/s/article/000005291) and [SDL API Keys](https://community.sentinelone.com/s/article/000006763) |
 | `S1_HEC_INGEST_URL` | UAM alert/indicator ingest and log ingest via HEC | The SentinelOne HEC ingest host for your region, e.g. `https://ingest.us1.sentinelone.net`. See [SentinelOne Endpoint URLs by Region](https://community.sentinelone.com/s/article/000004961) |
 | `SDL_XDR_URL` | `sentinelone-sdl-api`, `sentinelone-sdl-dashboard`, `sentinelone-sdl-log-parser` | Your SDL tenant URL, e.g. `https://xdr.us1.sentinelone.net`. See [SentinelOne Endpoint URLs by Region](https://community.sentinelone.com/s/article/000004961) |
-| `SDL_LOG_WRITE_KEY` | `uploadLogs` only | Singularity Data Lake → menu next to username → API Keys → Log Access Keys → New Key (Log Write Access). See [SDL API Keys](https://community.sentinelone.com/s/article/000006763) |
 | `SDL_CONFIG_WRITE_KEY` | Deploying parsers/dashboards via `putFile` | Singularity Data Lake → menu next to username → API Keys → Configuration Access Keys → New Key (Configuration Write Access). See [SDL API Keys](https://community.sentinelone.com/s/article/000006763) |
 | `S1_CLAUDE_MD_PATH` (optional) | Override CLAUDE.md location | Absolute path to the CLAUDE.md you want exposed as the SOC analyst context. If unset, the MCP looks in the Cowork project folder. |
 

@@ -79,7 +79,6 @@ sudo vim /etc/sentinelone-mcp/credentials.json
   "S1_HEC_INGEST_URL":    "https://ingest.us1.sentinelone.net",
   "SDL_XDR_URL":          "https://xdr.us1.sentinelone.net",
   "SDL_LOG_READ_KEY":     "...",
-  "SDL_LOG_WRITE_KEY":    "...",
   "SDL_CONFIG_READ_KEY":  "...",
   "SDL_CONFIG_WRITE_KEY": "..."
 }

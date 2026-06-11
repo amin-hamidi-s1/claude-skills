@@ -138,7 +138,6 @@ Edit `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) o
         "S1_CONSOLE_API_TOKEN": "eyJ...your-api-token...",
         "S1_HEC_INGEST_URL": "https://ingest.us1.sentinelone.net",
         "SDL_XDR_URL": "https://xdr.us1.sentinelone.net",
-        "SDL_LOG_WRITE_KEY": "your-log-write-key",
         "SDL_LOG_READ_KEY": "your-log-read-key",
         "SDL_CONFIG_WRITE_KEY": "your-config-write-key",
         "SDL_CONFIG_READ_KEY": "your-config-read-key"
@@ -385,7 +384,7 @@ Check, in order:
 
 - **Wrong region URL.** `S1_CONSOLE_URL`, `S1_HEC_INGEST_URL`, and `SDL_XDR_URL` are region-specific. Cross-check against the [Endpoint URLs by Region](https://community.sentinelone.com/s/article/000004961) article.
 - **Token scope too low.** Read operations need Viewer or higher; response actions need IR Team or higher.
-- **Wrong key for the operation.** `SDL_CONFIG_WRITE_KEY` does NOT grant View Logs access; using it for a query returns 403. The console JWT works for SDL config and query operations on Mgmt Z SP5+; the dedicated SDL keys are only needed for `uploadLogs` and parser/dashboard `putFile`.
+- **Wrong key for the operation.** `SDL_CONFIG_WRITE_KEY` does NOT grant View Logs access; using it for a query returns 403. The console JWT works for SDL config and query operations on Mgmt Z SP5+ and is the Bearer for HEC log ingest (`hec_ingest`); the dedicated `SDL_CONFIG_WRITE_KEY` is only needed for parser/dashboard `putFile`.
 
 ### Plugin upload failed
 

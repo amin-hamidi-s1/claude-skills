@@ -69,7 +69,7 @@ It exposes 19 MCP tools across five groups:
 | PowerQuery | `powerquery_enumerate_sources`, `powerquery_run`, `powerquery_schema_discover` | SDL LRQ API |
 | Mgmt Console | `s1_api_get`, `s1_api_post`, `s1_api_put`, `s1_api_patch`, `s1_api_delete` | S1 REST API v2.1 |
 | UAM | `uam_list_alerts`, `uam_get_alert`, `uam_add_note`, `uam_set_status`, `uam_ingest_alert`, `uam_post_alert`, `uam_post_indicators` | UAM GraphQL + HEC ingest |
-| SDL | `sdl_list_files`, `sdl_get_file`, `sdl_put_file`, `sdl_delete_file`, `sdl_upload_logs` | SDL config + log write API |
+| SDL | `sdl_list_files`, `sdl_get_file`, `sdl_put_file`, `sdl_delete_file`, `hec_ingest` | SDL config + HEC log ingest API |
 | Hyperautomation | `ha_list_workflows`, `ha_get_workflow`, `ha_import_workflow`, `ha_export_workflow`, `ha_archive_workflow` | HA public + v1 API |
 
 Full tool reference: [mcp-tools.md](./mcp-tools.md)
@@ -120,12 +120,12 @@ S1_CONSOLE_API_TOKEN  ──► S1 Mgmt REST API    (Authorization: ApiToken <jw
                       ──► UAM GraphQL          (Authorization: ApiToken <jwt>)
                       ──► Purple AI GraphQL    (Authorization: ApiToken <jwt>)
                       ──► LRQ PowerQuery       (Authorization: Bearer <jwt>)
+                      ──► HEC log ingest       (Authorization: Bearer <jwt>, host S1_HEC_INGEST_URL)
 
-SDL_LOG_WRITE_KEY     ──► SDL uploadLogs       (Authorization: Bearer <key>)
 SDL_CONFIG_WRITE_KEY  ──► SDL putFile          (Authorization: Bearer <key>)
 ```
 
-The console JWT (`S1_CONSOLE_API_TOKEN`) grants access to SDL config and query operations from Management version Z SP5+. The dedicated SDL keys (`SDL_LOG_WRITE_KEY`, `SDL_CONFIG_WRITE_KEY`) are only needed for log ingest and parser/dashboard deployment respectively.
+The console JWT (`S1_CONSOLE_API_TOKEN`) grants access to SDL config and query operations from Management version Z SP5+, and is also the Bearer used for HEC log ingest (`hec_ingest`, posted to `S1_HEC_INGEST_URL`). The dedicated `SDL_CONFIG_WRITE_KEY` is only needed for parser/dashboard deployment (`sdl_put_file`).
 
 Credential resolution order (highest priority first):
 

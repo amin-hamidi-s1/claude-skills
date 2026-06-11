@@ -6,7 +6,7 @@
       "name": "cef-over-syslog",
       "prompt": "I have FortiGate-style firewall logs coming in via syslog and need a parser. Sample log file: evals/samples/cef.log\n\nWrite an SDL parser that extracts the syslog priority, timestamp, host, the CEF header fields (vendor, product, version, signature_id, name, severity), and every key=value pair in the extension (src, dst, spt, dpt, proto, act, etc.). Then deploy it to my SDL tenant under a `claude_test_` prefixed name, ingest the sample, and query it back to prove the fields populated correctly. Show me the parser file and the query result.",
       "files": ["evals/samples/cef.log"],
-      "expected_output": "An augmented-JSON parser deployed via putFile. Sample ingested via uploadLogs with a unique server-host. powerQuery shows 3 rows with non-null src, dst, spt, dpt, proto, act, signature_id, severity fields.",
+      "expected_output": "An augmented-JSON parser deployed via putFile. Sample ingested via HEC ingest with a unique server-host. powerQuery shows 3 rows with non-null src, dst, spt, dpt, proto, act, signature_id, severity fields.",
       "assertions": []
     },
     {
