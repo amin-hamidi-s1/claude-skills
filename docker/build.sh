@@ -16,12 +16,12 @@ set -euo pipefail
 
 # ── Image version ────────────────────────────────────────────────────────────
 # The version of THIS image. Independent of the underlying MCP versions
-# below — bump this when the image content (Dockerfile, dispatcher, bundled
+# below, bump this when the image content (Dockerfile, dispatcher, bundled
 # CLAUDE.md) changes, even if all three MCP pins stay the same.
-IMAGE_VERSION="${IMAGE_VERSION:-1.1.0}"
+IMAGE_VERSION="${IMAGE_VERSION:-1.2.1}"
 
 # ── Pinned MCP versions ──────────────────────────────────────────────────────
-S1_MCP_VERSION="${S1_MCP_VERSION:-1.0.0}"
+S1_MCP_VERSION="${S1_MCP_VERSION:-1.2.1}"
 VT_MCP_PACKAGE="${VT_MCP_PACKAGE:-@burtthecoder/mcp-virustotal}"
 VT_MCP_VERSION="${VT_MCP_VERSION:-1.0.21}"
 PURPLE_MCP_REF="${PURPLE_MCP_REF:-1582c0945101d0da2a158e66d8c329f66f251f27}"
