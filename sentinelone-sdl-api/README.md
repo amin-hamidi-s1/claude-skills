@@ -96,13 +96,13 @@ python scripts/sdl_cli.py facet-query srcIp --filter "status >= 400" --start 1h
 python scripts/sdl_cli.py numeric-query --function count --start 1h --buckets 30
 python scripts/sdl_cli.py timeseries-query --function count --filter "*" --start 1h --buckets 60
 
-python scripts/sdl_cli.py upload-logs --text "hello sdl" --parser demo-parser --server-host dev
-python scripts/sdl_cli.py upload-logs --file ./data.log --parser demo-parser
-
-python scripts/sdl_cli.py add-events --message "user login" --attr user=alice --attr latencyMs=42
 python scripts/sdl_cli.py put-file /lookups/MyTable --content-file ./table.json
 python scripts/sdl_cli.py put-file /lookups/Stale --delete
 ```
+
+The CLI subcommands are `list-files`, `get-file`, `put-file`, `query`, `power-query`, `facet-query`, `numeric-query`, and `timeseries-query`.
+
+**Log/event ingestion is not part of this CLI.** The former `upload-logs` and `add-events` subcommands were removed when ingestion moved to the HEC endpoint. To ingest raw logs or events, use the `hec_ingest` tool in `sentinelone-mcp` (posts to `S1_HEC_INGEST_URL` and applies a named parser via `sourcetype`).
 
 ## Python
 

@@ -203,9 +203,9 @@ export async function dispatch(method, params, id) {
                 text: `Begin a new SOC analyst session. Follow this initialization sequence:
 
 1. Call \`powerquery_enumerate_sources\` to discover active SDL data sources (MANDATORY, never assume sources from prior sessions).
-2. In parallel, call \`uam_list_alerts\` with filter="status=OPEN" to pull active alerts.
+2. In parallel, call \`uam_list_alerts\` with status="NEW" to pull untriaged active alerts. Valid status values are "NEW", "IN_PROGRESS", or "RESOLVED" (there is no "OPEN" status; it silently returns 0 results). Omit the status argument to pull the most recent alerts across all states.
 3. For each discovered data source not already in the schema registry, plan schema discovery via \`powerquery_schema_discover\`.
-4. Report: (a) active data sources list, (b) open alert count and top 5 by severity, (c) which sources need schema discovery.
+4. Report: (a) active data sources list, (b) untriaged (NEW) alert count and top 5 by severity, (c) which sources need schema discovery.
 
 Apply the SOC analyst context from the soc_analyst prompt throughout.`,
               },

@@ -43,7 +43,7 @@ Reference: `sentinelone-mgmt-console-api/SKILL.md` for confirmed body schemas an
 ### UAM tools
 
 **`uam_list_alerts`**
-List UAM alerts via GraphQL. Supports filter string (`status=OPEN`, `severity=CRITICAL`, `detectionProduct=EDR`), pagination, and sorting. Returns UUID-based alert objects with full context.
+List UAM alerts via GraphQL. Filter with individual convenience params, not a single filter string: `status` (valid values `NEW`, `IN_PROGRESS`, `RESOLVED` only — there is no `OPEN`, which silently returns 0 results), `severity` (e.g. `CRITICAL`), `detectionProduct` (e.g. `EDR`), `searchText`, plus `startTime`/`endTime` for a time window and `first`/`after` for pagination. Returns UUID-based alert objects with full context.
 
 **`uam_get_alert`**
 Fetch a single UAM alert by UUID. Returns full alert detail including raw indicators, assets, threat info, analyst notes, and history.
