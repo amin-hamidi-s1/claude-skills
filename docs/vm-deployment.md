@@ -130,7 +130,28 @@ To revoke: delete the entry and reload. To rotate one token: generate a new valu
 
 ## Client config (per team member)
 
-Each user adds the shared server to their own Claude config. Their personal bearer token is the only thing that varies:
+Pick the path that matches your client. The only thing each user needs from their admin is their personal bearer token and the MCP URL.
+
+| Client | Transport | Setup needed |
+|---|---|---|
+| **Claude Code** | Direct HTTP | Config block only, no install |
+| **Claude Cowork** | Direct HTTP | Config block only, no install |
+| **Claude Desktop** | stdio bridge (Desktop rejects `type: "http"`) | 3-step bridge install + config block |
+
+Config file locations:
+
+| Client | Path |
+|---|---|
+| Claude Code | `~/.claude.json` (or workspace `.mcp.json`) |
+| Claude Cowork | Settings → MCPs in the app |
+| Claude Desktop (macOS) | `~/Library/Application Support/Claude/claude_desktop_config.json` |
+| Claude Desktop (Windows) | `%APPDATA%\Claude\claude_desktop_config.json` |
+
+`purple-mcp` and `virustotal` stay per-laptop in every case. Only `sentinelone-mcp` is served from the VM.
+
+### Path A — Claude Code / Cowork (direct HTTP, no bridge)
+
+Paste this into the config file. Replace `<THEIR_PERSONAL_TOKEN>` with the bearer token the admin handed over, and `mcp.s1.internal` with whatever DNS/Tailscale name the admin gave.
 
 ```json
 {
@@ -142,15 +163,104 @@ Each user adds the shared server to their own Claude config. Their personal bear
         "Authorization": "Bearer <THEIR_PERSONAL_TOKEN>"
       }
     },
-    "purple-mcp":    { "command": "uvx",  "args": ["--from", "git+https://github.com/Sentinel-One/purple-mcp.git", "purple-mcp", "--mode", "stdio"], "env": { "PURPLEMCP_CONSOLE_TOKEN": "...", "PURPLEMCP_CONSOLE_BASE_URL": "..." } },
-    "virustotal":    { "command": "npx",  "args": ["-y", "@burtthecoder/mcp-virustotal"], "env": { "VIRUSTOTAL_API_KEY": "..." } }
+    "purple-mcp": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/Sentinel-One/purple-mcp.git", "purple-mcp", "--mode", "stdio"],
+      "env": {
+        "PURPLEMCP_CONSOLE_TOKEN":    "...",
+        "PURPLEMCP_CONSOLE_BASE_URL": "..."
+      }
+    },
+    "virustotal": {
+      "command": "npx",
+      "args": ["-y", "@burtthecoder/mcp-virustotal"],
+      "env": {
+        "VIRUSTOTAL_API_KEY": "..."
+      }
+    }
   }
 }
 ```
 
-`purple-mcp` and `virustotal` stay per-laptop. Only `sentinelone-mcp` is served from the VM.
+Restart the client. Done.
 
-> **Claude Desktop users:** the `type: "http"` form above only works in Claude Cowork and Claude Code. Claude Desktop's stable build rejects it with "not valid MCP server configuration". Use the stdio bridge instead, documented in [`sentinelone-mcp/deploy/bridge/README.md`](../sentinelone-mcp/deploy/bridge/README.md). The bridge is a 40-line zero-dep Node script that wraps the remote HTTPS endpoint as a local stdio MCP.
+### Path B — Claude Desktop (stdio bridge required)
+
+Claude Desktop's stable build rejects `type: "http"` with "not valid MCP server configuration", so you have to run a small stdio↔HTTPS shim locally. The bridge is a 40-line zero-dep Node script shipped at [`sentinelone-mcp/deploy/bridge/sentinelone-mcp-bridge.mjs`](../sentinelone-mcp/deploy/bridge/sentinelone-mcp-bridge.mjs).
+
+**Step 1 — Install the bridge (one-time, per Mac):**
+
+```bash
+mkdir -p ~/.local/bin
+curl -fsSL https://raw.githubusercontent.com/pmoses-s1/claude-skills/main/sentinelone-mcp/deploy/bridge/sentinelone-mcp-bridge.mjs \
+  -o ~/.local/bin/sentinelone-mcp-bridge.mjs
+chmod +x ~/.local/bin/sentinelone-mcp-bridge.mjs
+```
+
+Verify the file exists and is executable:
+
+```bash
+ls -l ~/.local/bin/sentinelone-mcp-bridge.mjs
+# -rwxr-xr-x ... sentinelone-mcp-bridge.mjs
+```
+
+The bridge has no dependencies beyond Node 18+ (`node --version` to confirm).
+
+**Step 2 — Add the config block:**
+
+Open `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) or `%APPDATA%\Claude\claude_desktop_config.json` (Windows) and paste:
+
+```json
+{
+  "mcpServers": {
+    "sentinelone-mcp": {
+      "command": "node",
+      "args": ["/Users/<you>/.local/bin/sentinelone-mcp-bridge.mjs"],
+      "env": {
+        "MCP_URL":    "https://mcp.s1.internal:8764/mcp",
+        "MCP_BEARER": "<your personal bearer token>"
+      }
+    },
+    "purple-mcp": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/Sentinel-One/purple-mcp.git", "purple-mcp", "--mode", "stdio"],
+      "env": {
+        "PURPLEMCP_CONSOLE_TOKEN":    "...",
+        "PURPLEMCP_CONSOLE_BASE_URL": "..."
+      }
+    },
+    "virustotal": {
+      "command": "npx",
+      "args": ["-y", "@burtthecoder/mcp-virustotal"],
+      "env": {
+        "VIRUSTOTAL_API_KEY": "..."
+      }
+    }
+  }
+}
+```
+
+Three placeholders to fill in:
+
+| Placeholder | Where it comes from |
+|---|---|
+| `<you>` | Your macOS short username. `whoami` prints it. The full path must be absolute — `~` does not expand inside this field. |
+| `MCP_URL` | The URL your admin gave. Must end in `/mcp`. Include the port if the admin's reverse proxy uses a non-standard one (e.g. `https://mcp.s1.internal:8764/mcp`). |
+| `MCP_BEARER` | Your personal bearer token from `/etc/sentinelone-mcp/bearer-tokens.json` on the VM. The admin pastes the value for your name. |
+
+**Step 3 — Restart Claude Desktop:**
+
+Cmd+Q and reopen. The 26 sentinelone-mcp tools appear in the tool list within a few seconds.
+
+**Smoke test if it doesn't connect:**
+
+```bash
+MCP_HOST='mcp.s1.internal:8764' \
+MCP_BEARER='<your token>' \
+  bash sentinelone-mcp/scripts/smoke-test-http.sh
+```
+
+All six checks should print PASS. Any FAIL points at the specific layer that's broken (TLS, bearer, backend, tool count). Full troubleshooting reference: [`sentinelone-mcp/deploy/bridge/README.md`](../sentinelone-mcp/deploy/bridge/README.md).
 
 ## Verifying end-to-end
 
