@@ -100,63 +100,86 @@ Continue to [Section 3: Install](#3-install-in-30-minutes) to set this up.
 
 ## 3. Install in 30 minutes
 
-The full reference is [`docs/installation.md`](./installation.md). This section is the compressed walkthrough.
+This section uses the Docker install path: a single image bundles all three MCPs, so the only host dependency is Docker. The full Docker reference is [`docs/docker.md`](./docker.md), and the npx/uvx reference is [`docs/installation.md`](./installation.md).
 
 ### Prerequisites
 
 | Requirement | Check | Install |
 |---|---|---|
 | Claude desktop app | App is open | Download from [claude.com](https://claude.com) |
-| Node.js 18+ | `node --version` | [nodejs.org](https://nodejs.org) |
-| `uv` (for purple-mcp) | `uvx --version` | `curl -LsSf https://astral.sh/uv/install.sh \| sh`, then open a new terminal |
+| Docker (Desktop on macOS/Windows, Engine on Linux) | `docker --version` | [docker.com/get-started](https://www.docker.com/get-started/) |
 | SentinelOne API token | Settings, Users, Service Users | [Community guide](https://community.sentinelone.com/s/article/000005291) |
 | SDL API keys | Singularity Data Lake, API Keys | [Community guide](https://community.sentinelone.com/s/article/000006763) |
 | Regional endpoint URLs | n/a | [Endpoint URLs by Region](https://community.sentinelone.com/s/article/000004961) |
 | Threat intel API key | e.g. [virustotal.com/gui/my-apikey](https://www.virustotal.com/gui/my-apikey) | Free tier is sufficient |
 
-### Step 1: Confirm Node.js 18+ and uvx are on your PATH
+One image, multi-arch (`linux/amd64` + `linux/arm64`), so Apple Silicon and Intel both run native with no emulation. No host-level Node, Python, or `uv` to install.
+
+### Step 1: Pull the image
 
 ```bash
-node --version    # 18 or higher
-uvx --version
+docker pull ghcr.io/pmoses-s1/s1-mcps:1.2.1
 ```
 
-What you got: a Node runtime to run `sentinelone-mcp` and `@burtthecoder/mcp-virustotal` via `npx`, and `uvx` to run `purple-mcp`. No git clone, no `npm install`, no absolute paths. Each MCP fetches and caches itself on first launch.
+What you got: one image (`ghcr.io/pmoses-s1/s1-mcps`) bundling all three MCPs (`sentinelone-mcp`, `purple-mcp`, `virustotal-mcp`), version-locked together at a known good combo. About 250 MB compressed, ~600 MB unpacked. Pin to a tag like `:1.2.1`; pulling `:latest` works but silently inherits upgrades on each re-pull. Confirm the dispatcher works:
+
+```bash
+docker run --rm ghcr.io/pmoses-s1/s1-mcps:1.2.1 help
+```
 
 ### Step 2: Wire up the MCP servers in Claude Desktop
 
-Edit `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) or `%APPDATA%\Claude\claude_desktop_config.json` (Windows):
+Edit `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) or `%APPDATA%\Claude\claude_desktop_config.json` (Windows). Three entries, one per MCP, all referencing the same image:
 
 ```json
 {
   "mcpServers": {
     "sentinelone-mcp": {
-      "command": "npx",
-      "args": ["-y", "@pmoses-s1/sentinelone-mcp"],
+      "command": "docker",
+      "args": [
+        "run", "-i", "--rm", "--pull=missing",
+        "-e", "S1_CONSOLE_URL",
+        "-e", "S1_CONSOLE_API_TOKEN",
+        "-e", "S1_HEC_INGEST_URL",
+        "-e", "SDL_XDR_URL",
+        "-e", "SDL_LOG_READ_KEY",
+        "-e", "SDL_CONFIG_WRITE_KEY",
+        "-e", "SDL_CONFIG_READ_KEY",
+        "ghcr.io/pmoses-s1/s1-mcps:1.2.1",
+        "sentinelone-mcp"
+      ],
       "env": {
-        "S1_CONSOLE_URL": "https://usea1-yourorg.sentinelone.net",
+        "S1_CONSOLE_URL":       "https://usea1-yourorg.sentinelone.net",
         "S1_CONSOLE_API_TOKEN": "eyJ...your-api-token...",
-        "S1_HEC_INGEST_URL": "https://ingest.us1.sentinelone.net",
-        "SDL_XDR_URL": "https://xdr.us1.sentinelone.net",
-        "SDL_LOG_READ_KEY": "your-log-read-key",
+        "S1_HEC_INGEST_URL":    "https://ingest.us1.sentinelone.net",
+        "SDL_XDR_URL":          "https://xdr.us1.sentinelone.net",
+        "SDL_LOG_READ_KEY":     "your-log-read-key",
         "SDL_CONFIG_WRITE_KEY": "your-config-write-key",
-        "SDL_CONFIG_READ_KEY": "your-config-read-key"
+        "SDL_CONFIG_READ_KEY":  "your-config-read-key"
       }
     },
     "purple-mcp": {
-      "command": "uvx",
+      "command": "docker",
       "args": [
-        "--from", "git+https://github.com/Sentinel-One/purple-mcp.git",
-        "purple-mcp", "--mode", "stdio"
+        "run", "-i", "--rm", "--pull=missing",
+        "-e", "PURPLEMCP_CONSOLE_TOKEN",
+        "-e", "PURPLEMCP_CONSOLE_BASE_URL",
+        "ghcr.io/pmoses-s1/s1-mcps:1.2.1",
+        "purple-mcp"
       ],
       "env": {
-        "PURPLEMCP_CONSOLE_TOKEN": "eyJ...your-api-token...",
+        "PURPLEMCP_CONSOLE_TOKEN":    "eyJ...your-api-token...",
         "PURPLEMCP_CONSOLE_BASE_URL": "https://usea1-yourorg.sentinelone.net"
       }
     },
     "virustotal": {
-      "command": "npx",
-      "args": ["-y", "@burtthecoder/mcp-virustotal"],
+      "command": "docker",
+      "args": [
+        "run", "-i", "--rm", "--pull=missing",
+        "-e", "VIRUSTOTAL_API_KEY",
+        "ghcr.io/pmoses-s1/s1-mcps:1.2.1",
+        "virustotal-mcp"
+      ],
       "env": {
         "VIRUSTOTAL_API_KEY": "your-virustotal-api-key"
       }
@@ -174,7 +197,8 @@ Things people get wrong here:
 - `S1_CONSOLE_API_TOKEN` and `PURPLEMCP_CONSOLE_TOKEN` are the **same** token. One service user with read scope is enough for hunting and triage; IR Team scope or higher is needed for response actions like isolate.
 - Region URLs vary. Check the [Endpoint URLs by Region](https://community.sentinelone.com/s/article/000004961) article for `S1_HEC_INGEST_URL` and `SDL_XDR_URL`.
 - Replace VirusTotal with your organisation's approved threat intel MCP if different.
-- `npx -y` answers "yes" to the install prompt the first time and caches the package. After that, launches are instant.
+- `-i` is required so Claude Desktop can speak JSON-RPC over stdin; `--rm` cleans up the container when the session ends; `--pull=missing` pulls on first launch and skips the registry thereafter.
+- The `-e VAR` form (no value) tells Docker to inherit each variable from the `env` block below it.
 
 **Restart Claude Desktop after saving the file.**
 
@@ -196,7 +220,7 @@ Cowork projects are durable workspaces with their own folder, plugins, and CLAUD
 1. In Claude Desktop, open **Cowork** and click **New Project**.
 2. Name it `PrincipalSOCAnalyst`.
 3. Click **Select Folder** and pick any folder on your machine. This becomes the project workspace.
-4. Drop a copy of [`CLAUDE.md`](https://raw.githubusercontent.com/pmoses-s1/claude-skills/main/CLAUDE.md) into the project folder. The `sentinelone-mcp` server reads it from there at session start and exposes it as the `sentinelone://soc-context` resource. If you'd rather keep CLAUDE.md elsewhere, set `S1_CLAUDE_MD_PATH` in the `sentinelone-mcp` env block in Step 2.
+4. Optionally drop a copy of [`CLAUDE.md`](https://raw.githubusercontent.com/pmoses-s1/claude-skills/main/CLAUDE.md) into the project folder. The Docker image ships a default CLAUDE.md, so this step is optional; provide your own only to override it. To use a project-folder copy, mount the folder read-only and point `S1_CLAUDE_MD_PATH` at it in the `sentinelone-mcp` args (see [`docs/docker.md`](./docker.md#claudemd-customization)). The `sentinelone-mcp` server reads it at session start and exposes it as the `sentinelone://soc-context` resource.
 5. Confirm `sentinelone-skills` appears under **Personal plugins**, and that `sentinelone-mcp`, `purple-mcp`, and your threat intel MCP appear under **MCP Servers**.
 
 ### Step 5: Verify the install
@@ -374,11 +398,11 @@ If a skill should have triggered and didn't, ask Claude `which skills are loaded
 
 Check, in order:
 
-1. **Node.js is on PATH** for Claude Desktop. `npx` ships with Node, so this also covers `@burtthecoder/mcp-virustotal` and `sentinelone-mcp`. Restart Claude Desktop after a fresh Node install. On macOS, `which node` should return a path; on Windows, `where node`.
-2. **`uvx --version` works in a fresh terminal.** Required for `purple-mcp`. If not, reinstall `uv` and open a new terminal.
-3. **First-launch fetch took too long and timed out.** `npx -y @pmoses-s1/sentinelone-mcp` and `uvx purple-mcp` each download on first use. Run them once manually in a terminal to warm the cache, then restart Claude Desktop.
+1. **Docker Desktop is actually running.** Run `docker info | head -3`; you should see `Server Version: ...`. If you see `Cannot connect to the Docker daemon`, start Docker Desktop, wait for the whale icon to stop animating, and restart Claude Desktop.
+2. **The image is present.** Run `docker run --rm ghcr.io/pmoses-s1/s1-mcps:1.2.1 help`. If it can't pull, you may be behind a proxy or VPN that blocks ghcr.io; run `docker login ghcr.io` if you have a token.
+3. **First-launch pull took too long and timed out.** The first `docker run` downloads the image (30–90 s). Run `docker pull ghcr.io/pmoses-s1/s1-mcps:1.2.1` once manually to warm the cache, then restart Claude Desktop.
 4. **Restart Claude Desktop** after any config change.
-5. **Force-refresh the MCP packages** if you suspect a stale cache: `npx clear-npx-cache` and `uvx cache clean purple-mcp`.
+5. **Force a fresh pull** if you suspect a corrupted local image: `docker rmi ghcr.io/pmoses-s1/s1-mcps:1.2.1 && docker pull ghcr.io/pmoses-s1/s1-mcps:1.2.1`.
 
 ### 401 / 403 errors
 
@@ -416,7 +440,8 @@ It runs through every MCP and skill, reports what's healthy, and gives a precise
 
 | Doc | When to read it |
 |---|---|
-| [`docs/installation.md`](./installation.md) | Full install reference, including upgrade and credentials.json fallback |
+| [`docs/docker.md`](./docker.md) | Full Docker install reference: image tags, troubleshooting, upgrade, CLAUDE.md mount |
+| [`docs/installation.md`](./installation.md) | npx/uvx install reference, including upgrade and credentials.json fallback |
 | [`docs/architecture.md`](./architecture.md) | Data flow, auth model, sandbox proxy explanation |
 | [`docs/skills.md`](./skills.md) | Per-skill capability reference |
 | [`docs/mcp-tools.md`](./mcp-tools.md) | Every MCP tool with usage notes |

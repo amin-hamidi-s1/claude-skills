@@ -62,13 +62,13 @@ This document explains how the three layers of the SentinelOne AI analyst stack 
 
 A local Node.js process that runs outside the Cowork sandbox. Because the Cowork sandbox proxy blocks outbound HTTPS to `*.sentinelone.net` by default, all API calls go through this server instead, bypassing the sandbox proxy entirely.
 
-It exposes 19 MCP tools across five groups:
+It exposes 26 MCP tools across five groups:
 
 | Group | Tools | API surface |
 |---|---|---|
 | PowerQuery | `powerquery_enumerate_sources`, `powerquery_run`, `powerquery_schema_discover` | SDL LRQ API |
 | Mgmt Console | `s1_api_get`, `s1_api_post`, `s1_api_put`, `s1_api_patch`, `s1_api_delete` | S1 REST API v2.1 |
-| UAM | `uam_list_alerts`, `uam_get_alert`, `uam_add_note`, `uam_set_status`, `uam_ingest_alert`, `uam_post_alert`, `uam_post_indicators` | UAM GraphQL + HEC ingest |
+| UAM | `uam_list_alerts`, `uam_get_alert`, `uam_add_note`, `uam_set_status`, `uam_ingest_alert`, `uam_post_alert`, `uam_post_indicators`, `purple_ai_alert_summary` | UAM GraphQL + HEC ingest |
 | SDL | `sdl_list_files`, `sdl_get_file`, `sdl_put_file`, `sdl_delete_file`, `hec_ingest` | SDL config + HEC log ingest API |
 | Hyperautomation | `ha_list_workflows`, `ha_get_workflow`, `ha_import_workflow`, `ha_export_workflow`, `ha_archive_workflow` | HA public + v1 API |
 
