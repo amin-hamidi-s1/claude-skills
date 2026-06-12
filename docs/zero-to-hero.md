@@ -208,7 +208,7 @@ The plugin bundles all six skills in a single file, so there's no per-skill inst
 
 1. In Claude Desktop, open the **Cowork** tab.
 2. Click **Customize** in the left sidebar.
-3. Click **Browse plugins**.
+3. Click the '+' sign under **Personal plugins**.
 4. Upload `sentinelone-skills-vX.Y.Z.plugin` from [`sentinelone-skills-plugin/dist/`](../sentinelone-skills-plugin/dist/).
 
 If plugin upload fails, the same `dist/` folder has individual `.skill` files you can install one at a time by double-clicking them or by uploading via Browse plugins.
