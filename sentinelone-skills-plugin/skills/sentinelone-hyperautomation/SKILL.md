@@ -223,6 +223,8 @@ Use this when the workflow contains integration-backed actions:
   ✅ Pull from a Variable, Manual Trigger param, or `singularity-response-trigger.data.scopeId`.
 - ❌ Importing with a Service User token: workflows become invisible to humans in the UI.
   ✅ Always use a personal Console User API token for `S1_CONSOLE_API_TOKEN`.
+- ❌ Running an SDL PowerQuery (LRQ / `datasource` / `savelookup`) from an HTTP action bound to the **"SentinelOne"** mgmt connection. That connection signs as `Authorization: ApiToken`, but the SDL query endpoints (`POST /sdl/v2/api/queries` and `POST {sdl-host}/api/powerQuery`) require `Bearer`, so the action returns `HTTP 500 "Header must start with Bearer"`.
+  ✅ Bind the **"SentinelOne SDL"** connection (Bearer by default) on the HTTP action. Notes: the ApiToken-only `/web/api/v2.1/dv/events/pq` cannot run the `datasource` command (returns 400) and is just an async wrapper over LRQ, so it is not usable for asset/inventory refresh; `/api/powerQuery` on the SDL host is synchronous (one call completes a `savelookup`) while `/sdl/v2/api/queries` is async. Tenant-validated 2026-06-13.
 
 
 ## Workflow import via sentinelone-mcp
@@ -239,19 +241,25 @@ skill scripts. The MCP server runs locally on your machine and makes direct HTTP
   on a site-scoped tenant it returns the misleading `403 "Insufficient permissions"` — not a role
   problem. For a site-scoped deploy, call the REST endpoint directly with the scope param:
   `POST /web/api/v2.1/hyper-automate/api/public/workflow-import-export/import?siteIds=<id>` with
-  body `{"data": <workflow>}` (e.g. via the `sentinelone-mgmt-console-api` POST helper). Same
-  applies to `activation` and `deactivate` — always append `?siteIds=<id>`.
+  body `{"data": <workflow>}` (e.g. via the `sentinelone-mgmt-console-api` POST helper). For an
+  account-level deploy use the same public endpoint with `?accountIds=<acct>`; the v1
+  `/workflow-import-export/import?_scopeId=<acct>&_scopeLevel=account` path returns `403`. Same
+  scope rule applies to `activation`, `deactivate`, `publish`, and `DELETE` — append
+  `?siteIds=<id>` or `?accountIds=<acct>` to match where the workflow lives.
 - **There is no in-place update.** Import always creates a NEW workflow. Re-importing a name that
   already exists succeeds but the console auto-appends ` (1)`, ` (2)`, … to the name. To "edit" a
-  deployed workflow you must delete/archive the old one and re-import (or edit it in the UI).
-- **`ha_archive_workflow` was unreliable** — it hit `/hyper-automate/api/v1/workflows/archive` and
-  returned `500 Internal server error`. The public API exposes no workflow delete/archive endpoint
-  (only `deactivate`), so removing a workflow may require the console UI. (Needs re-confirmation.)
-- **Activation can fail with `400 "Some actions in this workflow requires configuration"`** when an
-  integration-backed action has no bound connection. Bind the connection (Hyperautomation →
-  Integrations) before activating. (Observed on a loop-based workflow; simpler workflows with the
-  same unbound integration activated fine, so the exact trigger is unconfirmed.)
-- **Publishing without activating is UI-only.** The public API has no "publish to team library"
-  call; the only programmatic way to make a private draft visible to the team is to activate it
-  (activation auto-publishes). To get "shared but not running", activate then deactivate — the
-  workflow stays published/visible and stops on the schedule.
+  deployed workflow you must delete the old one (REST `DELETE`, see below) and re-import (or edit it
+  in the UI).
+- **Delete a workflow with a REST `DELETE`.** `DELETE /hyper-automate/api/v1/workflows/{id}?accountIds=<acct>`
+  returns `204` (soft, recoverable delete). Validated end to end (import → publish → delete → gone
+  from list). A `404 "Object not found"` on delete means the id is not under that scope (or already
+  deleted); match the scope (`?accountIds=`/`?siteIds=`) to where the workflow lives.
+- **Publish (share with team) without activating:** `POST /hyper-automate/api/v1/workflows/{id}/publish`
+  (bodyless, scope via `?accountIds=`/`?siteIds=`, returns `204`). This transitions Private Draft to
+  Shared Draft, so the flow appears in the team UI in an `inactive` (not-running) state. An imported
+  draft is private to the importer until it is published or activated; use publish to hand off a
+  reviewed-but-not-yet-runnable workflow, or to surface a draft for deletion.
+- **Activation can fail with `400` ("requires configuration" / "invalid references")** when an
+  integration-backed action has no bound connection or a placeholder is unresolved. Bind the
+  connection (Hyperautomation → Integrations) and set the keys before activating, then `deactivate`
+  to leave it published but not running.

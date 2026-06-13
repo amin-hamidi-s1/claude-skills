@@ -1,6 +1,6 @@
 # Skills Reference
 
-Each skill is a folder containing a `SKILL.md` that Claude reads when a relevant request triggers it. The SKILL.md encodes confirmed API schemas, field requirements, and procedural knowledge. All six skills are bundled in the `sentinelone-skills` plugin.
+Each skill is a folder containing a `SKILL.md` that Claude reads when a relevant request triggers it. The SKILL.md encodes confirmed API schemas, field requirements, and procedural knowledge. All seven skills are bundled in the `sentinelone-skills` plugin.
 
 ---
 
@@ -13,7 +13,7 @@ Each skill is a folder containing a `SKILL.md` that Claude reads when a relevant
 - Generic REST wrapper (`s1_api_get/post/put/patch/delete`) over 781 Management Console operations across 113 API tags
 - Unified Alert Management (UAM): GraphQL-based multi-source alert inbox with filter, triage, note, status, and verdict mutations
 - Purple AI: natural-language query interface over SDL telemetry (NLQ → PowerQuery → results)
-- Hyperautomation: workflow list/get/import/export/archive
+- Hyperautomation: workflow list/get/import/export/delete
 - UAM Alert Interface: OCSF-format alert and indicator ingest via HEC
 - Behavioral baselining + anomaly detection pipeline (`baseline_anomaly.py`): source-agnostic, auto-discovers principal/action fields, day-of-week stratification, three anomaly classes (spike, drop, silent pair, new behavior)
 
@@ -118,6 +118,26 @@ c.keys["config_read_key"] = ""
 - Workflow import via `ha_import_workflow` (requires `Hyper Automate.write` permission)
 
 **Token note:** Workflows imported with a service user token are invisible to human users in the console UI. Use a personal console user token if the workflow needs to be visible and editable in the UI.
+
+---
+
+## sentinelone-sdl-solutions
+
+**Triggers on:** deploying a packaged, repeatable SDL solution into a specific customer environment from one short prompt, rather than authoring a single query, parser, or workflow. Onboarding: "onboard cisco_meraki logs", "bring our FortiGate source into AI SIEM and build detections", "set up detections and a dashboard for <source>". Asset enrichment: "deploy the asset enrichment solution", "enrich logs with device/user info for <customer>", "set up SDL asset enrichment on <site>".
+
+**What it provides:**
+
+- An orchestration layer that deploys whole solutions, rather than authoring a single query, parser, or workflow. It collects environment parameters, renders templates, previews, deploys through the primitive skills, and validates.
+- **Solution catalog:**
+  - **Data source onboarding** — take a raw log stream already reaching the tenant and operationalise it end to end: locate the source by its `parser` attribute, normalise it to OCSF, enrich with device/user asset context, then build a dashboard, MITRE-mapped STAR detections (with entity/asset mapping and severity-tuned cool-offs), and a SOC threat-response Hyperautomation playbook (alert to VirusTotal-gated containment).
+  - **Asset enrichment of raw logs** — enrich ingested events with device and user context (OS, IP, agent UUID, AD groups, SID, criticality, risk factors) from the Asset Inventory via `savelookup` tables, in parser (ingest-time), query-time, and automatic-lookup modes, plus a Hyperautomation refresh flow.
+- Parameterized templates under `assets/` (savelookup queries, enrichment parser, dashboard skeleton, STAR detection envelope, threat-response and refresh workflows) driven by tokens such as `{{PREFIX}}`, `{{DATASOURCE_NAME}}`, `{{PARSER_NAME}}`, `{{SITE_ID}}`, `{{ACCOUNT_ID}}`.
+
+**Depends on:** `sentinelone-sdl-log-parser` (parser/OCSF), `sentinelone-powerquery` (datasource + savelookup), `sentinelone-sdl-dashboard` (dashboard), `sentinelone-mgmt-console-api` (STAR rules, site/scope), `sentinelone-sdl-api` (deploy config, ingest), `sentinelone-hyperautomation` (response/refresh flows).
+
+**Playbooks:** `references/data-source-onboarding.md`, `references/asset-enrichment.md`. Add new solutions as `references/<solution>.md` plus templates, and name them in the skill description so they trigger.
+
+Full reference: `sentinelone-sdl-solutions/SKILL.md`
 
 ---
 

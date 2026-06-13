@@ -348,6 +348,34 @@ Returns all versions (draft, active, inactive) for a given workflow.
 
 ---
 
+### 8a. Publish a Workflow (Share with team)
+`POST /hyper-automate/api/v1/workflows/{workflow_id}/publish`
+
+Transitions a Private Draft to a Shared Draft so the workflow is visible to the team in the UI
+(state becomes `inactive`, i.e. shared but not running). An imported draft is private to the
+importing user until it is published or activated.
+
+**Query params**: `accountIds` or `siteIds` (match the workflow's scope).
+
+**Body**: none (bodyless POST; send `{}`).
+
+**Responses**: `204` success (no body). Validated 2026-06-13.
+
+---
+
+### 8b. Delete a Workflow
+`DELETE /hyper-automate/api/v1/workflows/{workflow_id}?accountIds=<acct>`
+
+Soft, recoverable delete (the UI offers a "Restore workflow" action). This is the correct delete
+mechanism. Validated end to end 2026-06-13 (import → publish → delete → gone from list).
+
+**Query params**: `accountIds` or `siteIds` — match where the workflow lives. A `404 "Object not
+found"` means the id is not under that scope (or already deleted).
+
+**Responses**: `204` success (no body).
+
+---
+
 ### 9. Trigger a Manual Workflow
 `POST /hyper-automate/api/public/workflow-execution/manual/{workflow_id}/{version_id}`
 

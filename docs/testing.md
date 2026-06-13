@@ -23,7 +23,7 @@ Full test scripts live in `sentinelone-mgmt-console-api/tests/`. All lifecycle t
 | UAM Alert Interface (single) | POST 1 OCSF indicator + 1 alert → poll UAM → verify link → close | `tests/test_uam_alert_interface_single.py` | Semi (alert closed; ingested events not hard-deletable) | PASSED |
 | UAM Alert Interface (batch) | POST 3 indicators (file/process/network) + 1 alert → poll UAM → verify all observable links → close | `tests/test_uam_alert_interface_batch.py` | Semi | PARTIAL: multi-indicator stitching flaky on-tenant |
 | Unified Exclusions v2.1 | CREATE (EDR path, site scope) → LIST → DELETE → VERIFY | `tests/test_unified_exclusion_lifecycle.py` | Yes | PASSED |
-| Hyperautomation workflow import | IMPORT (minimal manual-trigger workflow) → LIST → ARCHIVE attempt → VERIFY | `tests/test_hyperautomation_import_lifecycle.py` | Mostly (archive returns 500 on demo tenant) | PASSED (archive non-fatal) |
+| Hyperautomation workflow lifecycle | IMPORT (minimal manual-trigger workflow) → LIST → DELETE → VERIFY | `tests/test_hyperautomation_import_lifecycle.py` | Yes (REST DELETE, 204) | PASSED |
 | Detection rule ENABLE/DISABLE | CREATE (disabled) → ENABLE → VERIFY_ON → DISABLE → VERIFY_OFF → DELETE → VERIFY (scheduled + events) | `tests/test_detection_rule_activate_lifecycle.py` | Yes (demo site; 24h window prevents real firing) | PASSED |
 | XDR Graph Query | FORMAT DISCOVERY → SAVE → LIST → UPDATE → DELETE → VERIFY | `tests/test_xdr_graph_query_lifecycle.py` | Yes (skips gracefully if no saved queries exist for format template) | PASSED (skipped on demo: no saved queries) |
 | STAR rules (events-type detection) | CREATE (Draft) → LIST → UPDATE → DELETE → VERIFY | `tests/test_star_rule_lifecycle.py` | Yes (Draft status, never activates) | PASSED |
@@ -62,7 +62,7 @@ All 26 sentinelone-mcp tools were exercised against the live demo tenant:
 | `ha_get_workflow` | Fetch single workflow | PASSED |
 | `ha_import_workflow` | Import minimal manual-trigger workflow | PASSED |
 | `ha_export_workflow` | Export all workflows as ZIP | PASSED |
-| `ha_archive_workflow` | Archive workflow | FAILED (HTTP 500 on demo: token permission) |
+| `ha_delete_workflow` | Delete workflow (REST DELETE) | PASSED (`DELETE /workflows/{id}?accountIds=`, 204) |
 
 ## MCP tools validated (purple-mcp)
 
@@ -115,12 +115,26 @@ Field schemas and usage patterns confirmed through live testing that are essenti
 
 ### Hyperautomation (`/hyper-automate/api/`)
 
-- Dual base path: `/api/public/` for import/export, `/api/v1/` for list/archive
+- Dual base path: `/api/public/` for import/export/publish, `/api/v1/` for list/delete
 - Import response uses `id` (not `workflowId`) and `version_id` (not `versionId`)
 - List response shape: `{id, workflow: {id, name, state, version_id, ...}, actions: []}`; `workflow.id` == top-level `id`
+
+#### Full lifecycle — validated end to end (2026-06-13, usea1-purple, account scope)
+
+| Step | Call | Result |
+|---|---|---|
+| IMPORT | `POST /api/public/workflow-import-export/import?accountIds=<acct>` | `201` — returns `id` + `version_id`, state `draft` |
+| LIST | `GET /api/public/workflows?accountIds=<acct>` | workflow present, state `draft` |
+| PUBLISH | `POST /api/v1/workflows/{id}/publish?accountIds=<acct>` | `204` — state → `inactive` (Shared Draft, visible to team) |
+| DELETE | `DELETE /api/v1/workflows/{id}?accountIds=<acct>` | `204` — soft, recoverable |
+| VERIFY | `GET /api/public/workflows` | workflow absent from active list |
+
+Tested with throwaway workflow id `3085c7ef-4157-4a82-8a93-1ac0dc2c7484` (account `2046190533732727925`); account workflow count moved 7 → 8 (after import) → 7 (after delete).
+
+- **Scope:** account import/publish/delete use `?accountIds=<acct>`; site-level use `?siteIds=<site>`. The v1 import path with `?_scopeId=<acct>&_scopeLevel=account` returns `403`, and a bare import with no scope returns a misleading `403` on a scoped tenant — always pass the scope query param.
+- **Delete** is the REST `DELETE` above. The older `POST /workflows/archive` (and the legacy archive wrapper) return `500` on this tenant and are superseded.
 - `nextCursor` returns literal string `"null"` (truthy in Python); loop by skip/limit, not cursor
 - With large workflow counts, sort by `updated_at desc` and scan the top 20 to find a freshly imported workflow
-- Archive requires elevated token permissions; use a personal console user token if the operation fails with a service user token
 - Workflows imported with a service user token are not visible to human users in the console UI
 
 ### UAM GraphQL (`/unifiedalerts/graphql`)
@@ -160,7 +174,7 @@ python tests/test_alert_indicator_pivot.py               # alert→IOC pivot (si
 python tests/test_uam_alert_interface_single.py          # POST 1 OCSF indicator + 1 alert
 python tests/test_uam_alert_interface_batch.py           # batched POST 3 indicators + 1 alert
 python tests/test_unified_exclusion_lifecycle.py         # EDR path exclusion CRUD
-python tests/test_hyperautomation_import_lifecycle.py    # workflow IMPORT/LIST/ARCHIVE
+python tests/test_hyperautomation_import_lifecycle.py    # workflow IMPORT/LIST/DELETE
 python tests/test_detection_rule_activate_lifecycle.py   # ENABLE/DISABLE scheduled + events
 python tests/test_xdr_graph_query_lifecycle.py           # graph query CRUD (skips if no saved queries)
 python tests/test_star_rule_lifecycle.py                 # STAR rule (events) CREATE/UPDATE/DELETE
@@ -172,7 +186,7 @@ All tests exit 0 on success. Run with `--keep` to skip cleanup and inspect what 
 
 ## Known limitations
 
-- **HA archive:** `POST /api/v1/workflows/archive` requires elevated token permissions. Use a personal console user token or request a tenant-level permission grant if the operation fails with a service user token.
+- **HA delete:** delete a workflow with `DELETE /api/v1/workflows/{id}?accountIds=<acct>` (204, soft/recoverable). The older `POST /workflows/archive` returns 500 on this tenant; do not use it.
 - **UAM batch indicator stitching:** Multi-indicator-to-alert stitching requires a grace window of up to 2 minutes. 2 of 3 indicators typically land within this window.
 - **XDR graph query format:** The format is proprietary and server-validated. The test discovers it by reading an existing saved query. If no saved queries exist on the tenant, the test skips gracefully. Save one query via the XDR Graph Explorer UI to enable the test.
 - **Purple AI NLQ via API token:** `purpleLaunchQuery NATURAL_LANGUAGE` requires a browser-session `teamToken`; service-account tokens are not supported. Use purple-mcp for NLQ.

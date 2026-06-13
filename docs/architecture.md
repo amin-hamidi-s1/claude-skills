@@ -70,7 +70,7 @@ It exposes 26 MCP tools across five groups:
 | Mgmt Console | `s1_api_get`, `s1_api_post`, `s1_api_put`, `s1_api_patch`, `s1_api_delete` | S1 REST API v2.1 |
 | UAM | `uam_list_alerts`, `uam_get_alert`, `uam_add_note`, `uam_set_status`, `uam_ingest_alert`, `uam_post_alert`, `uam_post_indicators`, `purple_ai_alert_summary` | UAM GraphQL + HEC ingest |
 | SDL | `sdl_list_files`, `sdl_get_file`, `sdl_put_file`, `sdl_delete_file`, `hec_ingest` | SDL config + HEC log ingest API |
-| Hyperautomation | `ha_list_workflows`, `ha_get_workflow`, `ha_import_workflow`, `ha_export_workflow`, `ha_archive_workflow` | HA public + v1 API |
+| Hyperautomation | `ha_list_workflows`, `ha_get_workflow`, `ha_import_workflow`, `ha_export_workflow`, `ha_delete_workflow` | HA public + v1 API |
 
 Full tool reference: [mcp-tools.md](./mcp-tools.md)
 
@@ -200,7 +200,8 @@ claude-skills/
   sentinelone-sdl-dashboard/    Skill: SDL dashboard authoring and deployment
   sentinelone-sdl-log-parser/   Skill: SDL log parser authoring and validation
   sentinelone-hyperautomation/  Skill: Hyperautomation workflow authoring and import
+  sentinelone-sdl-solutions/    Skill: repeatable SDL solution deployment (onboarding, enrichment)
   sentinelone-mcp/              MCP server (Node.js): 26 tools, stdio or HTTP
-  sentinelone-skills-plugin/    Distributable plugin bundle (all 6 skills)
+  sentinelone-skills-plugin/    Distributable plugin bundle (all 7 skills)
   assets/                       Screenshots and images for documentation
 ```

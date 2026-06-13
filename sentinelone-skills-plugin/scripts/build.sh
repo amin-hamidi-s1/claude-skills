@@ -24,7 +24,9 @@
 #   sentinelone-mgmt-console-api.skill
 #   sentinelone-powerquery.skill
 #   sentinelone-sdl-api.skill
+#   sentinelone-sdl-dashboard.skill
 #   sentinelone-sdl-log-parser.skill
+#   sentinelone-sdl-solutions.skill
 #   sentinelone-skills-v{version}.plugin
 
 set -euo pipefail
@@ -41,6 +43,7 @@ SOURCE_SKILLS=(
     sentinelone-sdl-api
     sentinelone-sdl-dashboard
     sentinelone-sdl-log-parser
+    sentinelone-sdl-solutions
 )
 
 # Skills that only exist inside the plugin folder

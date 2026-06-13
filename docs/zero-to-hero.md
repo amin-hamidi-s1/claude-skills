@@ -64,6 +64,7 @@ You can also be explicit. "Use the SDL log parser skill to..." or "switch to Pow
 | sentinelone-sdl-dashboard | Design, author, and deploy SDL dashboards: panels, tabs, parameters, and full dashboard JSON. |
 | sentinelone-sdl-log-parser | Author and validate SDL log parsers for any log format, with OCSF field mapping by default. |
 | sentinelone-hyperautomation | Design and generate Hyperautomation workflow JSON, with optional live console import. |
+| sentinelone-sdl-solutions | Deploy packaged, repeatable SDL solutions from one short prompt: data source onboarding (raw stream to OCSF, enrichment, dashboard, MITRE detections, threat-response flow) and asset enrichment of raw logs. Orchestrates the other six skills. |
 
 Plus `CLAUDE.md` at the repo root, which transforms Claude into a **Principal SOC Analyst**: a structured investigator that runs the same enrichment, correlation, and reasoning process a senior analyst would, on every alert, every time.
 
@@ -204,7 +205,7 @@ Things people get wrong here:
 
 ### Step 3: Install the plugin
 
-The plugin bundles all six skills in a single file, so there's no per-skill install to manage.
+The plugin bundles all seven skills in a single file, so there's no per-skill install to manage.
 
 1. In Claude Desktop, open the **Cowork** tab.
 2. Click **Customize** in the left sidebar.

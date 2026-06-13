@@ -96,7 +96,7 @@ Full credential reference: [credentials.md](./credentials.md)
 
 ## Step 2: Install the plugin
 
-The plugin bundles all six skills in a single file. Download `sentinelone-skills-vX.Y.Z.plugin` from [`sentinelone-skills-plugin/dist/`](../sentinelone-skills-plugin/dist/).
+The plugin bundles all seven skills in a single file. Download `sentinelone-skills-vX.Y.Z.plugin` from [`sentinelone-skills-plugin/dist/`](../sentinelone-skills-plugin/dist/).
 
 In the Claude desktop app:
 
@@ -105,9 +105,9 @@ In the Claude desktop app:
 3. Click **Browse plugins**
 4. Upload the `.plugin` file
 
-All six skills install in one step. No individual skill configuration needed.
+All seven skills install in one step. No individual skill configuration needed.
 
-If the plugin upload fails, install individual `.skill` files from the same `dist/` folder. The six are: `sentinelone-mgmt-console-api.skill`, `sentinelone-powerquery.skill`, `sentinelone-sdl-api.skill`, `sentinelone-sdl-dashboard.skill`, `sentinelone-sdl-log-parser.skill`, `sentinelone-hyperautomation.skill`.
+If the plugin upload fails, install individual `.skill` files from the same `dist/` folder. The seven are: `sentinelone-mgmt-console-api.skill`, `sentinelone-powerquery.skill`, `sentinelone-sdl-api.skill`, `sentinelone-sdl-dashboard.skill`, `sentinelone-sdl-log-parser.skill`, `sentinelone-hyperautomation.skill`, `sentinelone-sdl-solutions.skill`.
 
 ---
 

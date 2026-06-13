@@ -97,8 +97,8 @@ Import a workflow JSON into the tenant. Requires `Hyper Automate.write` permissi
 **`ha_export_workflow`**
 Export all workflows as a ZIP archive.
 
-**`ha_archive_workflow`**
-Soft-delete (archive) one or more workflows. Requires elevated token permissions; a personal console user token may be needed if the operation returns an error with a service user token.
+**`ha_delete_workflow`**
+Delete one or more workflows via `DELETE /workflows/{id}` (soft, recoverable). Scope with `accountIds` or `siteIds` to match where the workflow lives. Requires Hyper Automate.write permission.
 
 ---
 

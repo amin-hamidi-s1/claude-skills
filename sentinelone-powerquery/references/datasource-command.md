@@ -91,6 +91,10 @@ This is the supported way to turn inventory into an enrichment source that a par
 `| lookup ... from <name> by <tableCol> = <eventField>`. See `automatic-lookups.md` for the
 query-time/automatic-lookup side, and `commands-reference.md` for `lookup`/`savelookup`.
 
+A saved lookup datatable can be up to **150 MB per table**, so a `savelookup` builder can carry a
+high `| limit` for large inventories. The much smaller 100-row / 5 MB / 50-column cap applies only
+to tables registered as automatic lookups, not to explicit `| lookup` or `dataset` reads.
+
 ```
 // Identity enrichment table, keyed on samAccountName, empties suppressed
 | datasource assets from 'surface/identity'

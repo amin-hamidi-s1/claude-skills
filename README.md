@@ -45,6 +45,7 @@ Skills (SKILL.md)    Procedural knowledge: confirmed API schemas, field requirem
   sentinelone-sdl-dashboard       Dashboard JSON authoring and deployment
   sentinelone-sdl-log-parser      Parser authoring and validation
   sentinelone-hyperautomation     Workflow JSON authoring and import
+  sentinelone-sdl-solutions       Repeatable SDL solution deployment (onboarding, enrichment)
 ```
 
 **Skills** encode confirmed API behavior, including field schemas and usage patterns validated against live tenants, so Claude doesn't guess field names. **MCP servers** bypass the Cowork sandbox proxy to reach `*.sentinelone.net` directly. **CLAUDE.md** defines the operating persona that instructs how to investigate, what evidence to gather, and how to classify findings.
@@ -65,6 +66,7 @@ The plugin bundles every skill; installing it is sufficient. No individual skill
 | sentinelone-sdl-dashboard | Design, author, and deploy SDL dashboards: panels, tabs, parameters, and full dashboard JSON. See [docs/sdl-dashboard.md](./docs/sdl-dashboard.md) for all supported panel types |
 | sentinelone-sdl-log-parser | Author and validate SDL log parsers for any log format, with OCSF field mapping by default |
 | sentinelone-hyperautomation | Design and generate Hyperautomation workflow JSON, with optional live console import |
+| sentinelone-sdl-solutions | Deploy packaged, repeatable SDL solutions into a customer site from one short prompt: data source onboarding (raw stream to OCSF + enrichment + dashboard + MITRE detections + threat-response flow) and asset enrichment of raw logs (device/user context from the Asset Inventory). Orchestrates the skills above |
 
 ---
 
@@ -338,6 +340,31 @@ These are real questions you can ask. Claude will pick the right skill automatic
 - *"Write a webhook workflow that creates an IOC from an incoming threat intel feed payload"*
 - *"Design a playbook: on a Critical alert, add a note, escalate the site status, and page the on-call analyst"*
 
+### SDL solution deployment (sentinelone-sdl-solutions)
+
+Whole solutions deployed into a customer site from one short prompt. The skill runs a short
+parameter interview, previews the rendered config, then deploys and validates.
+
+**Data source onboarding** (raw stream to OCSF, enrichment, dashboard, MITRE detections, threat-response flow). Full guide: [docs/solutions/data-source-onboarding.md](./docs/solutions/data-source-onboarding.md).
+
+- *"Onboard the cisco_meraki logs on the Acme site"*
+- *"Bring our new FortiGate firewall source into AI SIEM and build detections and a dashboard"*
+- *"Set up detections and a dashboard for the Okta source on pmoses demo"*
+- *"Onboard our Zscaler logs end to end: OCSF parser, asset-enriched dashboard, MITRE-mapped detections, and a SOC threat-response playbook"*
+- *"Onboard cisco_meraki and add the response automation that VirusTotal-checks the destination, then blocks the IOC and quarantines the source host on a malicious verdict"*
+
+**Asset enrichment of raw logs** (device/user context from the Asset Inventory). Full guide: [docs/solutions/asset-enrichment.md](./docs/solutions/asset-enrichment.md).
+
+- *"Deploy the asset enrichment solution for Acme on the Acme site"*
+- *"Enrich the firewall logs with device and user info"*
+- *"Add asset enrichment, query-time only, no parser"*
+
+When you ask to add an enrichment, it is a single multi-select prompt: pick any of Device,
+User/AD, Vulnerabilities, Misconfigurations, Open alerts, or Cloud context. Example:
+
+- *"Add enrichment: device context and open vulnerabilities, keyed on hostname"*
+- *"Enrich each event with user AD groups and privilege, and the device criticality"*
+
 ---
 
 ## Installing and upgrading
@@ -396,5 +423,7 @@ This repo includes Windsurf workflow files in `.windsurf/workflows/`. Each workf
 | [docs/credentials.md](./docs/credentials.md) | Every credential key, where to find it, full `claude_desktop_config.json` reference |
 | [docs/testing.md](./docs/testing.md) | Full test coverage matrix, MCP tool validation results, and confirmed API field requirements |
 | [docs/sdl-dashboard.md](./docs/sdl-dashboard.md) | All supported panel types and dashboard features with confirmed JSON examples |
+| [docs/solutions/data-source-onboarding.md](./docs/solutions/data-source-onboarding.md) | SDL Solutions: onboard a raw source end to end (OCSF, enrichment, dashboard, detections, threat-response flow) from one prompt |
+| [docs/solutions/asset-enrichment.md](./docs/solutions/asset-enrichment.md) | SDL Solutions: enrich raw logs with device/user/vuln/alert context from the Asset Inventory, with prompt examples |
 | [sentinelone-mgmt-console-api/SKILL.md](./sentinelone-mgmt-console-api/SKILL.md) | Deep reference: confirmed field schemas and required API parameters per endpoint |
 | [sentinelone-mgmt-console-api/tests/README.md](./sentinelone-mgmt-console-api/tests/README.md) | Reversible lifecycle test patterns and per-test field notes |
