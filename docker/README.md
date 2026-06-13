@@ -29,7 +29,7 @@ When bumping a pin, edit both. They are checked once via `grep` in CI; a mismatc
 | What | Source | Current pin |
 |---|---|---|
 | Image version (`IMAGE_VERSION`) | this repo | `1.2.1` |
-| `@pmoses-s1/sentinelone-mcp` | npm | `1.2.1` |
+| `@pmoses-s1/sentinelone-mcp` | npm | `1.2.2` |
 | `@burtthecoder/mcp-virustotal` | npm | `1.0.21` |
 | `purple-mcp` | git | `1582c094` (Sentinel-One/purple-mcp main) |
 

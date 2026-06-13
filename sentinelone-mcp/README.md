@@ -32,7 +32,7 @@ See **[deploy/README.md](./deploy/README.md)** for the full deployment walkthrou
 | SDL API | `sdl_list_files` | sentinelone-sdl-api / sdl-dashboard / sdl-log-parser |
 | SDL API | `sdl_put_file` | sentinelone-sdl-api / sdl-dashboard / sdl-log-parser |
 | SDL API | `hec_ingest` | sentinelone-sdl-api / sdl-log-parser |
-| Hyperautomation | `ha_archive_workflow` | sentinelone-hyperautomation |
+| Hyperautomation | `ha_delete_workflow` | sentinelone-hyperautomation |
 | Hyperautomation | `ha_export_workflow` | sentinelone-hyperautomation |
 | Hyperautomation | `ha_get_workflow` | sentinelone-hyperautomation |
 | Hyperautomation | `ha_import_workflow` | sentinelone-hyperautomation |
@@ -65,7 +65,7 @@ Add this to `claude_desktop_config.json` (or `.mcp.json` for Claude Code):
   "mcpServers": {
     "sentinelone-mcp": {
       "command": "npx",
-      "args": ["-y", "@pmoses-s1/sentinelone-mcp@1.2.1"],
+      "args": ["-y", "@pmoses-s1/sentinelone-mcp@1.2.2"],
       "env": {
         "S1_CONSOLE_URL":       "https://usea1-yourorg.sentinelone.net",
         "S1_CONSOLE_API_TOKEN": "eyJ...",
@@ -463,7 +463,7 @@ sentinelone-mcp/
     powerquery.js             PowerQuery enumerate/run/schema-discover
     mgmt-console.js           S1 REST verbs + Purple AI summary + UAM
     sdl-api.js                SDL config file + log ingestion tools
-    hyperautomation.js        Hyperautomation list/get/import/export/archive
+    hyperautomation.js        Hyperautomation list/get/import/export/delete
     uam-ingest.js             UAM Alert Interface ingestion tools
   deploy/
     install.sh                One-shot installer (Mac and Linux)
