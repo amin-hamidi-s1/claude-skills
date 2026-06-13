@@ -18,7 +18,7 @@ set -euo pipefail
 # The version of THIS image. Independent of the underlying MCP versions
 # below, bump this when the image content (Dockerfile, dispatcher, bundled
 # CLAUDE.md) changes, even if all three MCP pins stay the same.
-IMAGE_VERSION="${IMAGE_VERSION:-1.2.1}"
+IMAGE_VERSION="${IMAGE_VERSION:-1.2.2}"
 
 # ── Pinned MCP versions ──────────────────────────────────────────────────────
 S1_MCP_VERSION="${S1_MCP_VERSION:-1.2.2}"

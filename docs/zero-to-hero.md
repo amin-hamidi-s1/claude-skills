@@ -119,13 +119,13 @@ One image, multi-arch (`linux/amd64` + `linux/arm64`), so Apple Silicon and Inte
 ### Step 1: Pull the image
 
 ```bash
-docker pull ghcr.io/pmoses-s1/s1-mcps:1.2.1
+docker pull ghcr.io/pmoses-s1/s1-mcps:1.2.2
 ```
 
-What you got: one image (`ghcr.io/pmoses-s1/s1-mcps`) bundling all three MCPs (`sentinelone-mcp`, `purple-mcp`, `virustotal-mcp`), version-locked together at a known good combo. About 250 MB compressed, ~600 MB unpacked. Pin to a tag like `:1.2.1`; pulling `:latest` works but silently inherits upgrades on each re-pull. Confirm the dispatcher works:
+What you got: one image (`ghcr.io/pmoses-s1/s1-mcps`) bundling all three MCPs (`sentinelone-mcp`, `purple-mcp`, `virustotal-mcp`), version-locked together at a known good combo. About 250 MB compressed, ~600 MB unpacked. Pin to a tag like `:1.2.2`; pulling `:latest` works but silently inherits upgrades on each re-pull. Confirm the dispatcher works:
 
 ```bash
-docker run --rm ghcr.io/pmoses-s1/s1-mcps:1.2.1 help
+docker run --rm ghcr.io/pmoses-s1/s1-mcps:1.2.2 help
 ```
 
 ### Step 2: Wire up the MCP servers in Claude Desktop
@@ -146,7 +146,7 @@ Edit `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) o
         "-e", "SDL_LOG_READ_KEY",
         "-e", "SDL_CONFIG_WRITE_KEY",
         "-e", "SDL_CONFIG_READ_KEY",
-        "ghcr.io/pmoses-s1/s1-mcps:1.2.1",
+        "ghcr.io/pmoses-s1/s1-mcps:1.2.2",
         "sentinelone-mcp"
       ],
       "env": {
@@ -165,7 +165,7 @@ Edit `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) o
         "run", "-i", "--rm", "--pull=missing",
         "-e", "PURPLEMCP_CONSOLE_TOKEN",
         "-e", "PURPLEMCP_CONSOLE_BASE_URL",
-        "ghcr.io/pmoses-s1/s1-mcps:1.2.1",
+        "ghcr.io/pmoses-s1/s1-mcps:1.2.2",
         "purple-mcp"
       ],
       "env": {
@@ -178,7 +178,7 @@ Edit `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) o
       "args": [
         "run", "-i", "--rm", "--pull=missing",
         "-e", "VIRUSTOTAL_API_KEY",
-        "ghcr.io/pmoses-s1/s1-mcps:1.2.1",
+        "ghcr.io/pmoses-s1/s1-mcps:1.2.2",
         "virustotal-mcp"
       ],
       "env": {
@@ -400,10 +400,10 @@ If a skill should have triggered and didn't, ask Claude `which skills are loaded
 Check, in order:
 
 1. **Docker Desktop is actually running.** Run `docker info | head -3`; you should see `Server Version: ...`. If you see `Cannot connect to the Docker daemon`, start Docker Desktop, wait for the whale icon to stop animating, and restart Claude Desktop.
-2. **The image is present.** Run `docker run --rm ghcr.io/pmoses-s1/s1-mcps:1.2.1 help`. If it can't pull, you may be behind a proxy or VPN that blocks ghcr.io; run `docker login ghcr.io` if you have a token.
-3. **First-launch pull took too long and timed out.** The first `docker run` downloads the image (30–90 s). Run `docker pull ghcr.io/pmoses-s1/s1-mcps:1.2.1` once manually to warm the cache, then restart Claude Desktop.
+2. **The image is present.** Run `docker run --rm ghcr.io/pmoses-s1/s1-mcps:1.2.2 help`. If it can't pull, you may be behind a proxy or VPN that blocks ghcr.io; run `docker login ghcr.io` if you have a token.
+3. **First-launch pull took too long and timed out.** The first `docker run` downloads the image (30–90 s). Run `docker pull ghcr.io/pmoses-s1/s1-mcps:1.2.2` once manually to warm the cache, then restart Claude Desktop.
 4. **Restart Claude Desktop** after any config change.
-5. **Force a fresh pull** if you suspect a corrupted local image: `docker rmi ghcr.io/pmoses-s1/s1-mcps:1.2.1 && docker pull ghcr.io/pmoses-s1/s1-mcps:1.2.1`.
+5. **Force a fresh pull** if you suspect a corrupted local image: `docker rmi ghcr.io/pmoses-s1/s1-mcps:1.2.2 && docker pull ghcr.io/pmoses-s1/s1-mcps:1.2.2`.
 
 ### 401 / 403 errors
 
