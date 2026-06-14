@@ -26,7 +26,7 @@ with?", from this catalog. Pick any combination:
 
 | Enrichment | Source | Joins by | Example fields |
 |---|---|---|---|
-| Device context | `datasource assets from 'surface/endpoint'` | hostname | OS, IP, agent UUID, site, criticality, risk factors |
+| Device context | `datasource assets from 'surface/endpoint'` | hostname | console agent id, OS, IP, agent UUID, site, criticality, risk factors |
 | User / AD context | `datasource assets from 'surface/identity'` | username | principal, SID, domain, DN, groups, privileged, criticality |
 | Vulnerabilities | `datasource vulnerabilities` | hostname | open count, critical, high, max CVSS |
 | Misconfigurations | `datasource misconfigurations` | hostname | count, high count |
@@ -44,6 +44,34 @@ prompted.
 | Parser (default) | at ingest | yes, all fields | up to 150 MB per table | always-on context on a source |
 | Query-time `\| lookup` | at query time | no | up to 150 MB per table | lean storage, analyst picks fields, dashboards |
 | Automatic lookup | at query time, tenant-wide | no | 100 rows / 5 MB / 50 cols | small shared reference sets only |
+
+A parser cannot read the Asset Inventory live: the `datasource` command is rejected inside a parser
+(it is a query-only command), so parser mode always needs a materialized lookup table (the refresh
+flow keeps it current automatically). If you want no stored table at all, enrich at query time by
+joining live against `datasource assets`, for example:
+
+```
+| join (dataSource.name='<source>' hostname=* | columns timestamp, hostname, username),
+       (| datasource assets from 'surface/endpoint'
+          | filter name = * | columns hostname=name, device_os=os, device_site=s1SiteName, device_crit=assetCriticality)
+  on hostname
+```
+
+That avoids maintaining a table, but it re-scans the inventory on every run and works only in hunts
+and dashboards, not in parsers or alert triggers.
+
+## Asset mapping on detections
+
+So detection alerts bind a Target Asset instead of showing "Unknown Device", the enrichment captures
+the asset's **unified asset id** (the `id` from the asset inventory) as well as the console agent id.
+The tested minimum for an events-type STAR rule is a uid field carrying that id plus a `class_uid`:
+in parser mode the parser stamps `device.uid` (the unified asset id, or the console agent id for
+endpoints) plus an endpoint `class_uid`. The unified asset id is the universal key, it resolves
+devices, identities (stamped in `user.uid` with an identity class), and cloud resources alike. A uuid
+or AD objectGUID/SID does not resolve the specific asset. For any source type a scheduled detection can
+also bind by mapping the identity columns (unified asset id, host, agent id) as its entities. Binding
+is reconciled against the live Asset Inventory, so only real assets bind; a made-up id stays "Unknown
+Device". Keep the refresh flow running so newly added assets resolve.
 
 ## What gets deployed
 

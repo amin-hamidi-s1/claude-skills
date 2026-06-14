@@ -36,7 +36,8 @@ detections, and flow before deploying, and presents detections and flows for you
 3. **Wait for propagation** (parser activation is about 3 to 5 minutes) before building anything
    downstream, using `metadata.version` as the canary.
 4. **Build a dashboard and MITRE-mapped detections in parallel** off the normalised stream, with
-   asset-context columns on the alerts.
+   asset-context columns on the alerts. Detections map the device identity (console agent id /
+   hostname) as the alert entity so each alert binds a real Target Asset instead of "Unknown Device".
 5. **Build a SOC threat-response playbook** tied to those detections: alert-triggered, it extracts
    the IOCs, enriches the external destination with VirusTotal, and on a malicious verdict contains
    the threat (blocks the destination IOC and network-quarantines the source endpoint), then

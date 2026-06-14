@@ -135,7 +135,7 @@ This uses `lookup` with a config data table (`/datatables/allowlist_hosts`). Kee
 
 - [ ] Initial filter is specific enough that you'd expect far fewer than 1,000 intermediate rows in any realistic window.
 - [ ] No `nolimit`, no `compare`, no subqueries.
-- [ ] `group` carries `agent.uuid` (or equivalent) so the detection engine can map to an alert asset.
+- [ ] The alert will bind a Target Asset (not "Unknown Device"): a scheduled rule projects the device identity and sets `entityMappings` on it (e.g. `device_host` / `device_agentid` / `device_agentuuid`); an events rule on a custom source carries `device.uid` (the numeric console agent id) + an endpoint `class_uid`. Projecting `agent.uuid` alone does NOT bind. See "Target Asset / entity binding" below.
 - [ ] `group` includes `oldest(timestamp)` and `newest(timestamp)` (or a `last_seen = …` single value), so the alert has a time.
 - [ ] Final `| sort -count | limit N` caps alert volume.
 - [ ] Threshold (`filter count >= N`) is set to something your team will actually triage, not 1.
@@ -170,8 +170,21 @@ Working recipe for a scheduled rule with a mapped asset — two parts that must 
 Confirmed on a live tenant: the same rule that showed "Unknown Device" with no `entityMappings` mapped the asset once `entityMappings` was configured on its `endpoint.name` / `src_ip` columns. (The earlier A/B tests showed Unknown Device only because they never set `entityMappings`.)
 
 Other paths that bind the entity:
-- **Events-type rules** (`queryType: "events"`) — entity is taken from the matched event automatically. Type follows OCSF `class_uid`: auth/identity classes (e.g. `3002`) bind an **Identity** (user); endpoint classes (e.g. `1008`) bind a **Device**, reconciled via `device.agent.uuid` against inventory.
-- **UAM ingest** (indicator/alert posted to `/v1/*`) — asset built from the event's `device` object.
+- **Events-type rules** (`queryType: "events"`): the entity is taken from the matched event automatically, with no `entityMappings`. The console binds a **Device** by reconciling the event's device identity against inventory. `i.scheme` is NOT required, and `account.id` / `site.id` come from the ingest scope (S1-Scope header), not the event body. Fields like `event.type` / `src.process.*` matter only if the rule's `s1ql` filters on them.
+  - **Do NOT trust the cloud-detection REST `agentRealtimeInfo` block as proof of binding.** Tenant-tested 2026-06-14: an event carrying ONLY the top-level `agent.uuid` made the REST payload's `agentRealtimeInfo` resolve hostname/OS/agent-id for display, but the console alert still showed **Target Asset = "Unknown Device"**. `agentRealtimeInfo` is a uuid lookup for display; it is not the entity binding. Confirm the actual **Target Asset** via `datasource alerts` (`assetName` / `assetAgentUuid`, which matches the console) or the console UI, never the REST `agentRealtimeInfo`.
+  - **Minimum to bind the Target Asset (pinned by bisection, 2026-06-14): two fields, `device.uid` + `class_uid`.** `device.uid` must carry the **numeric console agent id** (the `agentRealtimeInfo.id` / console agent id, e.g. `2497649316206445895`, NOT the agent UUID), and `class_uid` must be an endpoint class (tested with `1007`). With just those two on a custom `dataSource.name`, the events-rule alert bound the real endpoint (`assetName` medicalcenter, OS Windows, real `assetId`); the platform resolved `assetAgentUuid` from inventory even though the event carried no uuid.
+    - The console agent id must be in **`device.uid`** specifically: the same numeric id placed only in `agent.id` did NOT bind, and `endpoint.uid` was redundant.
+    - `class_uid` is required: the same identity fields without any `class_uid` left the asset "Unknown Device".
+    - Not needed for binding: `agent.uuid`, `device.agent.uuid`, `agent.id`, `endpoint.name`, `endpoint.uid`, `event.type`. A uuid only populates the REST `agentRealtimeInfo` display, never the Target Asset.
+    - Insufficient sets tested (all "Unknown Device"): `agent.uuid`; `device.agent.uuid`; `agent.id`; `agent.uuid`+`class_uid`; `agent.uuid`+`endpoint.name`; the agent/device-id cluster (`agent.uuid`+`agent.id`+`device.agent.uuid`+`device.uid`) WITHOUT `class_uid`; the endpoint/class cluster (`endpoint.name`+`endpoint.uid`+`class_uid`+`event.type`) WITHOUT `device.uid`; `agent.id`+`class_uid`.
+    - **Binding requires a REAL inventory match, you cannot fake an asset.** Tenant-tested 2026-06-14: a fabricated, non-existent console id in `device.uid` (e.g. `1234567890123456789`) + `class_uid` 1007 still fired the alert but left Target Asset "Unknown Device" (`assetAgentUuid` null). `device.uid` is reconciled against the live Asset Inventory; an id resolving to no enrolled agent does NOT create a phantom asset, it falls back to Unknown Device. Only a `device.uid` matching a real enrolled agent binds.
+  - **Efficient way to test binding permutations:** one broad events rule (`s1ql: dataSource.name='<src>'`) plus `hec_ingest` `endpoint:event, isParsed:true` JSON events, one per attribute combination. The JSON keys land directly as SDL fields (dotted keys like `"device.uid"` work), no parser and no per-test propagation wait. Each distinct event produced its own alert (no dedup collapse observed). Note `src.process.cmdline` did not surface as the alert `cmdLine` column on `isParsed` events, so label/distinguish permutations by the bound entity rather than a carried tag.
+  - **Practical guidance for custom / parser-enriched sources:** prefer the **scheduled (PowerQuery) rule path with `entityMappings`** on enriched columns (the validated pattern, e.g. the Cisco Meraki onboarding rules map `device_agentuuid` / `device_host`). Events-rule auto-binding on non-agent data requires emitting the full OCSF endpoint/device identity above and is more fragile.
+  - **Non-device assets (Identity, cloud resource) bind too, via the unified asset id, tenant-tested 2026-06-14.** The events-rule reconciler resolves the Target Asset from a uid field on the event carrying the **unified asset id** (the `id` from `datasource assets`), plus a `class_uid`. Confirmed: `user.uid` = an AD user's unified id + `class_uid` 3002 resolved `assetName='jdoe'` (Identity / AD User); `device.uid` = a cloud resource's unified id + `class_uid` 6003 resolved `assetName='/aws/ecs/containerinsights/...'` (Governance / AWS CloudWatch Log Group). The matched inventory asset supplies the real name and category. Rules:
+    - The **unified asset id is the universal reconciliation key** across device / identity / cloud. The console agent id also resolves endpoints in `device.uid`. A user identifier that is NOT the unified id (objectGUID, SID, `RANGER_AD:` form) only **types** the asset as "AD User", it does not resolve the specific identity.
+    - `class_uid` is required (no class → Unknown Device), and the id must match a REAL inventory asset (fabricated → Unknown Device).
+    - The legacy `cloud-detection` REST alert view is device-centric and shows these binds as no-device; confirm via `datasource alerts` (`assetName` / `assetCategory` / `assetId`), which matches the console Target Asset.
+- **UAM ingest** (indicator/alert posted to `/v1/*`): asset built from the event's `device` object.
 
 `storylineId` is NOT required for binding.
 
@@ -207,10 +220,10 @@ Every option on the rule's Overview page maps to a field in the `POST/PUT /cloud
 
 | `queryType` | `queryLang` | Result |
 |---|---|---|
-| `scheduled` | `"2.0"` | **Correct path for PowerQuery rules.** Accepts pipe syntax. |
-| `events` | `"2.0"` | HTTP 400 `Don't understand [|]`. `queryLang: 2.0` is only accepted alongside `queryType: scheduled`. |
-| `events` | `"2.1"` | HTTP 400 `queryLang: "2.1" is not a valid choice`. The 2.1 dialect is not in the enum. |
-| `events` | `"1.0"` (default) | S1QL log-search syntax only — no pipe syntax. Use this only when the rule body really is S1QL, not PowerQuery. |
+| `scheduled` | `"2.0"` | Correct path for PowerQuery (pipe) rules. Body goes in `data.scheduledParams.query`; accepts pipe syntax. |
+| `events` | `"2.0"` | Correct path for events rules. Body is a boolean S1QL filter with NO pipes, placed in `data.s1ql` (e.g. `dataSource.name='Okta' and unmapped.legacyEventType contains 'token.detect_reuse'`). The `400 Don't understand [|]` happens only when the body contains a pipe; events bodies cannot use PowerQuery pipe syntax. Confirmed: every live events rule on this tenant (Okta, Palo Alto, Windows Event Logs, SentinelOne) uses `queryLang:"2.0"`. |
+| `events` | `"2.1"` | HTTP 400 `queryLang: "2.1" is not a valid choice`; the 2.1 dialect is not in the enum. |
+| `events` | `"1.0"` | Also accepted for events (legacy default), but live rules use `"2.0"`. Boolean S1QL only, no pipes. |
 
 The query string goes inside `data.scheduledParams.query`, not in `data.s1ql`. The `s1ql` field is for `queryType: "events"` rules.
 
@@ -261,6 +274,19 @@ PUT /web/api/v2.1/cloud-detection/rules/disable     # same shape
 ```
 
 `GET /cloud-detection/rules?ids=...&accountIds=...&isLegacy=false` requires `isLegacy=false` for scheduled rules — without it the list call returns zero results even when the rules exist and the POST response gave you their IDs.
+
+### Validate the rule is Active before ingesting test data (mandatory)
+
+Enabling a rule does NOT make it evaluate immediately. After `PUT .../enable` the rule reports `statusReason: "...will become Active within an hour"` and stays inactive until the platform propagates it (up to ~60 minutes). Events rules evaluate streaming at ingest, so any test event that arrives BEFORE the rule is Active is never evaluated, and you will wrongly conclude the rule or the event attributes are broken.
+
+Always poll the rule status until it is Active before ingesting any validation data:
+
+```
+GET /web/api/v2.1/cloud-detection/rules?ids=<id>&accountIds=<acct>&isLegacy=false
+# proceed only when data[0].status == "Active"
+```
+
+Do not ingest, do not judge a rule "not firing", and do not strip attributes to debug binding until `status == "Active"`. This check was the root cause of a false "events rules are EDR-only / the attributes are wrong" conclusion: the rule simply had not activated yet. Scheduled rules have the same activation lag, and additionally evaluate only on their `runIntervalMinutes` cadence, so allow at least one full interval after activation before judging them.
 
 ---
 

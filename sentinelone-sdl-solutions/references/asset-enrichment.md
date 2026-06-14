@@ -38,8 +38,8 @@ so the user only picks the row(s); the playbook renders the rest.
 
 | Pick | Builder source | Joins event by | Default enriched fields | Lookup table |
 |---|---|---|---|---|
-| Device context | `datasource assets from 'surface/endpoint'` | hostname | device_os, device_ip, device_agentuuid, device_lastuser, device_site, device_criticality, device_riskfactors | `{{PREFIX}}EndpointLookup` |
-| User / AD context | `datasource assets from 'surface/identity'` | username (samAccountName) | user_principal, user_sid, user_domain, user_dn, user_groups, user_privileged, user_criticality, user_riskfactors | `{{PREFIX}}IdentityLookup` |
+| Device context | `datasource assets from 'surface/endpoint'` | hostname | device_assetid, device_agentid, device_os, device_ip, device_agentuuid, device_lastuser, device_site, device_criticality, device_riskfactors | `{{PREFIX}}EndpointLookup` |
+| User / AD context | `datasource assets from 'surface/identity'` | username (samAccountName) | user_assetid, user_principal, user_sid, user_domain, user_dn, user_groups, user_privileged, user_criticality, user_riskfactors | `{{PREFIX}}IdentityLookup` |
 | Vulnerabilities | `datasource vulnerabilities` | hostname (assetName) | vuln_open_count, vuln_critical, vuln_high, vuln_max_cvss | `{{PREFIX}}VulnLookup` |
 | Misconfigurations | `datasource misconfigurations` | hostname (assetName) | misconfig_count, misconfig_high | `{{PREFIX}}MisconfigLookup` |
 | Open alerts | `datasource alerts` | hostname (assetName) or user | alert_open_count, alert_max_severity | `{{PREFIX}}AlertLookup` |
@@ -73,6 +73,69 @@ Automatic lookups do not apply inside dashboards, alert triggers, or parser Powe
 100-row cap rules out the full asset tables. Use parser or query mode for the full tables; reserve
 auto for small sets. See `sentinelone-powerquery/references/automatic-lookups.md`.
 
+**A parser cannot query `datasource` directly: a lookup table is mandatory for parser mode.**
+Tenant-validated 2026-06-14: deploying a parser whose `computeFields` used
+`| datasource assets from 'surface/endpoint' | filter name = hostname | columns ...` was rejected at
+`putFile` with `400 "Used unsupported commands in parser: datasource"`. A parser's PQ subset is
+`columns, filter, let, lookup, parse` only; `datasource` is a pipeline source and is disallowed.
+So ingest-time enrichment must go through a materialized table (`savelookup` then `| lookup`); there
+is no way to read the Asset Inventory live from inside a parser. The HA refresh flow automates the
+table upkeep, so this is not a manual step.
+
+**Zero-table alternative (query time only):** `datasource` IS allowed in a normal query, so you can
+join live against it with no stored table. `join` must be the FIRST command, so both sides are
+subqueries:
+
+```
+| join (dataSource.name='<source>' hostname=* | columns timestamp, hostname, username),
+       (| datasource assets from 'surface/endpoint'
+          | filter name = * | columns hostname=name, device_os=os, device_site=s1SiteName, device_crit=assetCriticality)
+  on hostname
+| columns timestamp, hostname, username, device_os, device_site, device_crit
+```
+
+Tenant-validated 2026-06-14: this enriched live SentinelOne endpoint events with OS/site/criticality
+straight from the asset datasource, no datatable involved. Trade-off: it re-scans the asset
+datasource on every run (cost/latency) and works only in ad-hoc hunts and dashboards, NOT in parsers
+or alert-trigger bodies. Prefer it when the goal is zero stored tables and enrichment is only needed
+at query time; prefer parser + `| lookup` when context must be stamped on every event at ingest.
+
+### Minimum attributes for automatic STAR-rule alert enrichment (binding the Target Asset)
+
+Enriching context onto an event is separate from getting a detection ALERT to bind the asset (so it is
+not "Unknown Device"). An events-type STAR rule binds the Target Asset automatically from a uid field on
+the event, so the enrichment has to stamp the right identifier plus a class.
+
+**Minimum: a uid field carrying the asset's identifier + a `class_uid`.** Tenant-tested 2026-06-14:
+
+- **Universal key, any asset type:** the **unified asset id** (the `id` from `datasource assets`,
+  enriched as `device_assetid` / `user_assetid`) resolves the specific asset of any type. Stamp it into
+  `device.uid` (device / cloud) or `user.uid` (identity) with a `class_uid`. Confirmed: `user.uid` = a
+  user's unified id + class `3002` resolved the AD User `jdoe`; `device.uid` = a cloud resource's unified
+  id + class `6003` resolved an AWS CloudWatch Log Group; `device.uid` = a host's console agent id +
+  class `1007` resolved the host (medicalcenter, validated end to end via this template).
+- **Endpoints also accept the console agent id** (`device_agentid` = `agentId`) in `device.uid`. The
+  parser template stamps `device.uid` from the first of `device_agentid` / `device_assetid`.
+- **`class_uid` is required** (no class → Unknown Device): an endpoint class (1xxx, e.g. `1007`) for
+  devices, an Identity class (3xxx, e.g. `3002`) for users. The resolved asset's real category comes from
+  inventory, not the class.
+- **A uuid / objectGUID / SID does NOT resolve.** `agent.uuid` / `device.agent.uuid` only populate the
+  display; an AD objectGUID/SID only types the asset as "AD User". Only the unified asset id (or the
+  console agent id for endpoints) resolves the specific named asset.
+- **Real inventory match required.** A fabricated id stays "Unknown Device". Keep the lookup current (the
+  refresh flow) so newly enrolled/added assets resolve.
+
+**Two delivery paths:**
+
+- **Parser-stamped (events rules):** the parser maps `device.uid` (or `user.uid` for an identity-centric
+  source) from the enriched `*_assetid` and sets `class_uid` (`{{ENDPOINT_CLASS_UID}}`). Validated end to
+  end 2026-06-14 for devices.
+- **Scheduled rule + `entityMappings` (any source):** project `device_host` / `device_assetid` /
+  `device_agentid` / `device_agentuuid` in `| columns` and set `entityMappings` on them. The general
+  fallback that binds for network / identity / cloud sources.
+
+Full tested binding matrix and the exact minimum: `sentinelone-powerquery/references/detection-rules.md`.
+
 ## Step 1: build the selected lookup tables
 
 Build only the tables for the enrichments the user picked in the catalog (not always both). For
@@ -93,6 +156,12 @@ carry that form.
 **parser mode.** Render `assets/parser.template.json` (parser `{{PREFIX}}_enrich`, dataSource.name
 `{{DATASOURCE_NAME}}`, two computeFields `\| lookup` rewrites against the two tables) and deploy
 with `sdl_put_file` to `/logParsers/{{PREFIX}}_enrich`. Bump `metadata.version` on every change.
+The template also includes a v1 `mappings` block that copies `device_agentid` to `device.uid` and
+`device_agentuuid` to `device.agent.uuid` and sets `class_uid` = `{{ENDPOINT_CLASS_UID}}` (default
+`1007`), so events-type detections on this source bind the Target Asset (see "Asset mapping on
+detections" above). For a non-endpoint source set `{{ENDPOINT_CLASS_UID}}` to the source's real OCSF
+class and rely on the scheduled-rule `entityMappings` path instead. Validate that `device.uid` and
+`class_uid` populate on a re-ingested event before relying on auto-binding.
 
 **query mode.** Do not deploy a parser. Give the analyst ready-to-run `\| lookup` snippets, for
 example `<source query> \| lookup <fields> from {{ENDPOINT_TABLE}} by hostname = {{HOSTNAME_FIELD}}`.
@@ -115,13 +184,16 @@ hostname=<known host> username=<known user> action=logon outcome=success
 dataSource.name = '{{DATASOURCE_NAME}}'
 | sort -timestamp | limit 10
 | columns timestamp, metadata.version, {{HOSTNAME_FIELD}}, {{USERNAME_FIELD}},
+          device_assetid, device_agentid, device.uid, class_uid,
           device_os, device_ip, device_site, device_criticality, device_riskfactors,
-          user_principal, user_sid, user_domain, user_groups, user_privileged,
+          user_assetid, user_principal, user_sid, user_domain, user_groups, user_privileged,
           user_criticality, user_riskfactors
 ```
 
-Confirm the expected fields populate and that empty values are null, not `"[]"`. Parser changes
-take a few minutes to propagate; poll until the new `metadata.version` appears on fresh events.
+Confirm the expected fields populate and that empty values are null, not `"[]"`. For asset binding,
+confirm `device.uid` (= the console agent id) and `class_uid` are populated; if so, an events-type
+detection on this source will bind the Target Asset. Parser changes take a few minutes to propagate;
+poll until the new `metadata.version` appears on fresh events.
 
 ## Step 4: keep the tables current (Hyperautomation)
 

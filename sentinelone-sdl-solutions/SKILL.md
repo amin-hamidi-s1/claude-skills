@@ -54,6 +54,7 @@ This skill orchestrates the SentinelOne primitive skills. Load the ones a playbo
 - **Empty suppression.** Inventory empties (for example `riskFactors` as the string `"[]"`) are converted to null in the savelookup so enrichment never writes an empty field.
 - **Preview before deploy.** Always show rendered config and an example enriched record first.
 - **Idempotence.** Read the current version of any SDL config file before overwriting, and pass it as the expected version. Hyperautomation import always creates a new workflow, so to update one, replace it rather than re-import blindly.
+- **Asset mapping is built in.** Any parser or detection a solution creates must carry the minimum attributes that let an alert bind its Target Asset, so alerts are not "Unknown Device". The endpoint lookup captures `device_agentid` (the numeric console agent id); the parser stamps `device.uid` = `device_agentid` plus an endpoint `class_uid`; and scheduled detections set `entityMappings` on the device identity columns (`device_host` / `device_agentid` / `device_agentuuid`). Binding reconciles `device.uid` against the live Asset Inventory, so a real enrolled agent id is required (a fabricated id stays Unknown Device). The tested binding matrix and the minimum set live in `sentinelone-powerquery/references/detection-rules.md`.
 
 ## Reference files
 
@@ -74,7 +75,9 @@ This skill orchestrates the SentinelOne primitive skills. Load the ones a playbo
 
 Common tokens: `{{PREFIX}}`, `{{IDENTITY_TABLE}}`, `{{ENDPOINT_TABLE}}`, `{{PARSER_NAME}}`,
 `{{DATASOURCE_NAME}}`, `{{VENDOR}}`, `{{HOSTNAME_FIELD}}`, `{{USERNAME_FIELD}}`, `{{USERNAME_KEY}}`
-(`samAccountName` or `principalName`), `{{SCHEDULE_HOUR}}`, `{{SITE_ID}}`, `{{CONSOLE_HOST}}`.
+(`samAccountName` or `principalName`), `{{SCHEDULE_HOUR}}`, `{{SITE_ID}}`, `{{CONSOLE_HOST}}`,
+`{{ENDPOINT_CLASS_UID}}` (OCSF class for the parser's `class_uid`; default `1007`, must be an
+endpoint class `1xxx` for events-rule asset auto-binding).
 Onboarding tokens: `{{DETECTION_NAME}}`, `{{DETECTION_DESCRIPTION}}`, `{{MITRE_TACTIC}}`,
 `{{MITRE_TECHNIQUE}}`, `{{SEVERITY}}`, `{{PQ_BODY_ENDING_WITH_COLUMNS_PROJECTION}}`,
 `{{RENOTIFY_MINUTES}}`, `{{ENTITY_COL_1}}`, `{{ENTITY_COL_2}}`, `{{ENTITY_COL_3}}` (entityMappings

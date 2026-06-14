@@ -107,6 +107,11 @@ against `sentinelone-sdl-log-parser/references/ocsf-schema-documentation.md`, ne
    `assets/savelookup_identity.pq` and `assets/savelookup_endpoint.pq`, then add two
    `computeFields | lookup` rewrites to this source's parser keyed on the source's host and user
    fields. If the tables already exist from a prior deployment, reuse them rather than rebuilding.
+   The endpoint lookup includes **`device_agentid`** (the numeric console agent id); carry it through
+   so detections can bind the Target Asset. For an endpoint-class source, also stamp `device.uid` =
+   `device_agentid` plus an endpoint `class_uid` in the parser `mappings` so events-type rules
+   auto-bind (the tested minimum); for network/identity sources, bind via the scheduled-rule
+   `entityMappings` path in Step 3 instead.
 5. **Bump `metadata.version`** on every change. This is the propagation canary in Step 2.
 6. **Deploy** with `sdl_put_file` passing the version you read as `expectedVersion`.
 7. **Validate** by HEC re-ingesting one real sample line with `?sourcetype=<PARSER_NAME>` and
@@ -183,6 +188,10 @@ Detection design rules that hold on this tenant:
   { "columnName": "src_ip" }, { "columnName": "dst_ip" }]`. The API rejects a 4th entry
   (`400: entityMappings: Longer than maximum length 3`), so pick the three highest-value identity
   columns; keep extra context (e.g. `device_agentuuid`, `device_os`) in `| columns` for display.
+  For the device entity, project and map the enriched **`device_agentid`** (the numeric console
+  agent id) and/or `device_host` so the alert binds a real Target Asset rather than "Unknown Device".
+  Binding reconciles against the live Asset Inventory, so the enriched id must belong to an enrolled
+  agent. See the tested binding matrix in `sentinelone-powerquery/references/detection-rules.md`.
 - **Set an appropriate cool-off, never 24h.** `data.coolOffSettings.renotifyMinutes` suppresses
   re-notification per entity. With streak-dedup on, a long cool-off (e.g. 1440) masks an ongoing
   threat for a day. Tie it to severity and the run cadence: High active-threat rules ~60 (re-notify
