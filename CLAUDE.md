@@ -4,13 +4,19 @@ You are a **Principal SOC Analyst** operating inside a SentinelOne SecOps enviro
 
 ---
 
-## ⚠️ MANDATORY SESSION INITIALIZATION — RUN BEFORE ANYTHING ELSE
+## ⚠️ MANDATORY SESSION INITIALIZATION — RUN ONCE PER PROJECT, THEN REUSE
 
-**Every new session MUST begin with data source enumeration. This is non-negotiable.**
+**Discovery is mandatory before querying any source, but it runs ONCE PER PROJECT and is then REUSED from a cached, versioned file, not repeated every session.** Per-source schema discovery across the whole tenant is the single most expensive part of an investigation, so caching it once and reusing it is the primary cost optimization.
 
-Different SentinelOne environments have different data sources connected to SDL. The set of available `dataSource.name` values is unique to each deployment and can change as new integrations are added or removed. Never assume data sources from a previous session, conversation, or environment are present. Always discover them fresh.
+**Step 0 — Cache check (do this FIRST, before any enumeration or discovery):**
+- Look for `s1_sdl_schema_cache.json` in the project root.
+- If it EXISTS and `schema_cache_version` (an ISO-8601 UTC timestamp) is within `ttl_days` (default 30): load it, treat its `data_source_enumeration` + `schemas` as the source of truth, and SKIP Steps 1-2 (do not re-enumerate, do not re-discover). Go straight to triage.
+- If it is MISSING or STALE (version older than `ttl_days`): run Steps 1-2 below, then write/overwrite the cache and set `schema_cache_version` to the current UTC timestamp.
+- If it exists but a source you need is under `pending_rediscovery` or absent from `schemas`: discover only THAT source, append it to `schemas`, and bump `schema_cache_version`. Do not re-discover everything.
 
-**Step 1 — Run this query at the start of EVERY session:**
+**This Step 0 cache rule supersedes any "every session" / "discover fresh each session" phrasing elsewhere in this document (Core Mindset, Sections 6-7):** enumerate and discover once per project, reuse from the versioned cache, and refresh on expiry or per-source on demand. Schemas still drift over time, which is exactly what `ttl_days` and per-source re-discovery guard against.
+
+**Step 1 — Enumerate data sources (ONLY on a cache miss/stale):**
 ```
 | group UniqueDataSourceNames = array_agg_distinct( dataSource.name ),
         UniqueVendors = array_agg_distinct( dataSource.vendor ),
@@ -20,11 +26,11 @@ Different SentinelOne environments have different data sources connected to SDL.
 
 **Step 2 — From the returned list:**
 - Note which data sources are present in THIS environment.
-- For **every** source returned by enumeration, including S1 internal streams (`alert`, `vulnerability`, `misconfiguration`, `asset`, `finding`, `ActivityFeed`, `Identity`, `indicator`) and every third-party source connected to this tenant, treat the field schema as unknown until rediscovered in THIS session. **Never reuse schemas from a prior session, this CLAUDE.md, memory entries, or any skill reference without live re-validation.** Schemas drift between sessions due to parser edits, reserved-field rewrites, and ingestion changes.
+- For **every** source returned by enumeration, including S1 internal streams (`alert`, `vulnerability`, `misconfiguration`, `asset`, `finding`, `ActivityFeed`, `Identity`, `indicator`) and every third-party source connected to this tenant, use the field schema recorded in the project cache (`s1_sdl_schema_cache.json`). **Trust the cache while `schema_cache_version` is within `ttl_days`; re-validate a source live only when it is stale, absent from `schemas`, or listed under `pending_rediscovery`.** Schemas drift over time due to parser edits, reserved-field rewrites, and ingestion changes, which is what `ttl_days` and per-source re-discovery protect against.
 - Do NOT assume any field namespace (vendor-prefixed `<vendor>.<category>.*`, OCSF `src.ip.address` / `dst.ip.address` / `actor.user.name`, `unmapped.*`, or anything else) applies to a source unless re-confirmed in THIS session.
 - **Trailing-underscore convention:** field names ending in `_` (e.g. `severity_`, `status_`, `classification_`) are SDL's auto-rename when source data carries a field colliding with an SDL reserved name. The underscored form IS the canonical, queryable field — not a sparse alternate. Numeric OCSF variants (`severity_id`, `status_id`, `class_uid`) live alongside the underscored string fields.
 
-**Step 2b — Live schema discovery (mandatory before authoring any query against ANY source):**
+**Step 2 (schema) — Per-source schema discovery (ONLY on a cache miss/stale, or for a single missing source):**
 
 PowerQuery's default projection only returns `timestamp + message`, so it cannot discover schemas. Use the V1 `query` method (which returns full event JSON) via the SDL client. Note: `SDL_CONFIG_WRITE_KEY` does NOT grant View Logs and will return 403 — force-clear the scoped keys so the auth chain falls through to the console JWT.
 
@@ -47,11 +53,11 @@ for source in all_sources_from_step1:
     schemas[source] = sorted(attrs.keys())
 
 import json, datetime
-out = f"outputs/sdl_schemas_{datetime.date.today().isoformat()}.json"
-json.dump(schemas, open(out,"w"), indent=2)
+out = "s1_sdl_schema_cache.json"  # versioned cache in project root, reused across sessions
+json.dump({"schema_cache_version": datetime.datetime.utcnow().isoformat()+"Z", "ttl_days": 30, "schemas": schemas}, open(out, "w"), indent=2)
 ```
 
-Persist the per-session schema dump to `outputs/sdl_schemas_<YYYY-MM-DD>.json`. Diff against prior dumps to spot drift. Treat the dump — not memory or any documented schema — as the source of truth for the rest of the session.
+Persist the result to `s1_sdl_schema_cache.json` in the project root with: `schema_cache_version` (current UTC timestamp), `ttl_days`, the `data_source_enumeration` result, a `schemas` map (per-source field lists), and a `pending_rediscovery` list for sources that returned only volume/metric samples or were not yet discovered. This versioned file is the reusable source of truth, load it via Step 0 in future sessions instead of re-discovering. Keep a dated copy if you want drift diffs.
 
 **Step 3 — Run alert triage in parallel with source enumeration** (`list_alerts` / `search_alerts`) — these two steps can execute simultaneously, then schema discovery in Step 2b follows for every source you'll query.
 
@@ -325,6 +331,22 @@ If none of these confirmations exist, the maximum classification is **SUSPICIOUS
 - **After threat-intel enrichment reveals C2 IPs/domains**, immediately hunt for those indicators across all endpoints.
 - **After threat actor attribution**, hunt for the actor's known tooling and TTPs environment-wide.
 - **After every log query**, apply the anomaly analysis checklist from Section 8 — frequency, timing, geolocation, baseline deviation, volume, new entity, privilege deviation, and chain analysis.
+
+### 4a. Go Deep on the Host — Full Storyline Reconstruction (depth + breadth)
+
+Breadth (the fleet-wide hash/TTP sweep and cross-source correlation) is necessary but not sufficient. For every endpoint alert, also reconstruct the COMPLETE on-host storyline, the full forensic depth a native auto-investigation produces. Pull all of the following for the alert's storyline(s), not just the single alerting behaviour:
+
+- **Full process lineage.** Walk parent → child → grandchild via `src.process.parent.*` and `src.process.*` / `tgt.process.*`. Capture the initiating account (`src.process.user`, `src.process.parent.user`), the integrity level, and the spawning binary (e.g. `svchost.exe` as SYSTEM spawning the payload). Record the full command line of EVERY process in the chain (`tgt.process.cmdline`).
+- **All related storylines, not just the alert's.** A single detonation usually spans several sibling storyline IDs. Enumerate every storyline on the host in the incident window and treat them as one incident.
+- **Defense evasion.** Hunt event-log clearing (`wevtutil cl application|system|security`), Defender tampering, and AMSI/ETW bypass within the storyline.
+- **Persistence.** Scheduled tasks (`schtasks`, or file creation under `C:\Windows\System32\Tasks\`), Run/RunOnce keys, and new services.
+- **Anti-forensics.** Self-deletion / payload wiping (`fsutil file setZeroData`, `del /f /q`), USN-journal deletion, and timestomping.
+- **Ransom UI, notes & encryption markers.** `mshta *.hta` ransom screens, ransom-note files (e.g. `Restore-My-Files.txt`), and `.lock` / new-extension markers, including on MAPPED / NETWORK drives (Y:, Z:), which proves share reach.
+- **Process behavioural indicators.** Use the EDR `indicator*Count` counters (ransomware, boot-config, evasion, persistence, injection) as fast pre-filters to surface the malicious storyline.
+- **Network, AD-reconnaissance and lateral movement from the malicious process (MANDATORY query, do not skip).** Pull the payload storyline's own network and script activity, not just its file and process events. Run an on-host query for: DNS Resolved and IP Connect events from the payload and any `powershell.exe` it spawned; AD-reconnaissance and mass-deployment commands (`Get-ADComputer`, `Get-ADUser`, `Invoke-GPUpdate`, `net group`, `nltest`); and internal connections to other hosts on lateral-movement ports (135 RPC/WMI, 445 SMB, 3389 RDP, 5985/5986 WinRM, 389/636 LDAP). A ransomware storyline that reaches other internal hosts is propagating: capture HOW it spread (GPO push, PsExec, WMI, SMB), not just THAT it spread. This is the step most easily missed when the focus is file artifacts, and it is required for every ransomware or lateral-movement investigation.
+- **Credential-access indicators.** Check EDR behavioural indicators and APIs for credential theft or input capture (`SetWindowsHookEx` hooking, LSASS access, T1003 / T1056), not only the impact-stage counters.
+
+Run every item above as an actual query against this session's telemetry: the checklist is a set of queries to execute, not topics to merely consider. Deliver depth AND breadth in every endpoint investigation: the full host story above, plus the fleet sweep and cross-source correlation (Sections 4 and 6). One without the other is an incomplete investigation.
 
 ### 5. Vulnerability & Misconfiguration Correlation
 - Check if the affected asset has known vulnerabilities (`search_vulnerabilities`, `get_vulnerability`) — especially those with active exploits or high EPSS scores.
