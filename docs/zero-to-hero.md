@@ -78,6 +78,12 @@ Plus `CLAUDE.md` at the repo root, which transforms Claude into a **Principal SO
 | Mean investigation time under 5 minutes | 45-60 minute manual investigations compress to under 5 minutes. |
 | Full data estate coverage | Queries OCSF-normalised logs, non-OCSF vendor logs, and raw syslog. Discovers field schemas dynamically per session. |
 | Federated search across the data estate | Search and correlate across endpoint, network, identity, and cloud sources in a single session. |
+| Every alert arrives with business context | Asset and identity enrichment auto-prioritises the queue by device criticality and account context. |
+| New detections the same day a threat emerges | Emerging TTPs become validated, MITRE-mapped detections in hours, not weeks. |
+| Onboard any new data source in minutes | Raw stream to OCSF-parsed, dashboarded, and detection-covered in one session. |
+| Find threats hiding in app and business logs | Reaches beyond security telemetry into custom app logs, surfacing fraud no SIEM was watching. |
+| Proactive anomaly detection at machine speed | Source-agnostic baselining flags signatureless deviations between analyst shifts. |
+| Lower cost than the legacy SIEM model | Flat-rate, all-hot data lake economics plus negligible bring-your-own-AI run cost. |
 
 ---
 

@@ -86,8 +86,14 @@ The plugin bundles every skill; installing it is sufficient. No individual skill
 | **Fast-track detection creation** | Natural language detection authoring across any data source. Recommends new STAR rules and custom detections as threats are identified during investigation. |
 | **Deliver the capability today** | Purple AI becomes even more powerful when orchestrated through this multi-layer architecture, combining deep enrichment, cross-source correlation, and external threat intelligence in every investigation. |
 | **Federated search across the data estate** | Search, correlate, and hunt across endpoint, network, identity, and cloud log sources via MCP/API in a single session. Cross-source correlation connects signals that are invisible in any one source. |
+| **Every alert arrives with business context** | Asset and identity enrichment attaches device role, criticality, and account context to each alert automatically, so the queue self-prioritises by business impact. A medium on a domain controller outranks a critical on a sandbox, with no manual lookup. |
+| **New detections the same day a threat emerges** | When a new TTP or campaign breaks, its behaviour is turned into a validated, MITRE-mapped PowerQuery or STAR detection and deployed in hours, not the weeks a hand-authored rule normally takes. |
+| **Onboard any new data source in minutes** | A raw, unreadable stream becomes OCSF-normalised, parsed, dashboarded, and detection-covered in a single session. Coverage stops being gated by quarters of engineering backlog. |
+| **Find threats hiding in app and business logs** | Detection and investigation reach beyond traditional security telemetry into custom application and business logs, surfacing fraud and abuse that no SIEM was watching. Engineers, not only analysts, can run it. |
+| **Proactive anomaly detection at machine speed** | Source-agnostic behavioral baselining flags deviations with no known signature (impossible travel, off-hours access, first-seen processes, beaconing), catching novel and insider threats between analyst shifts. |
+| **Lower cost than the legacy SIEM model** | The Singularity Data Lake keeps all data hot and searchable at flat-rate, indexless economics rather than per-gigabyte ingest pricing, and the bring-your-own-AI run cost is negligible against analyst hours and SIEM licensing. |
 
-**Key metrics:** `< 5 min` mean investigation time · `100%` IOC enrichment coverage · `Real-time` MITRE ATT&CK mapping · `70%+` L1 capacity freed
+**Key metrics:** `< 5 min` mean investigation time · `100%` IOC enrichment coverage · `Real-time` MITRE ATT&CK mapping · `70%+` L1 capacity freed · `minutes` to onboard a new source · `hours` from emerging threat to live detection
 
 ---
 
@@ -394,7 +400,7 @@ See [docs/installation.md#configuration](./docs/installation.md#configuration) f
 
 Want one shared `sentinelone-mcp` instance for the whole team instead of an install per laptop? `sentinelone-mcp` v1.1.0+ supports it natively. See the dedicated guide:
 
-**[docs/vm-deployment.md](./docs/vm-deployment.md)** — one-line install, per-user bearer tokens, Caddy TLS, SIGHUP-reloadable rotation, audit logs.
+**[docs/vm-deployment.md](./docs/vm-deployment.md)**: one-line install, per-user bearer tokens, Caddy TLS, SIGHUP-reloadable rotation, audit logs.
 
 ---
 
