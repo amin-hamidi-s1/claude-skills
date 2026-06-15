@@ -59,7 +59,7 @@ This skill orchestrates the SentinelOne primitive skills. Load the ones a playbo
 ## Reference files
 
 - `references/data-source-onboarding.md` - the onboarding playbook: the one-line-prompt UX, the parser-attribute editability rule for locating a source, parser create/update to OCSF plus asset enrichment, the 5-minute propagation wait, the parallel dashboard and MITRE-mapped detection build with asset-context columns, and the Hyperautomation SOC threat-response playbook (alert-triggered, VirusTotal-gated containment) with the single deploy-location question. Read this when onboarding a new data source.
-- `references/asset-enrichment.md` - the asset enrichment playbook: parameters and defaults, the enrichment-mode decision (parser vs query-time vs automatic lookup), the savelookup table builders, the parser, the validation steps, the Hyperautomation refresh flow, and the gotchas. Read this when deploying or tailoring asset enrichment.
+- `references/asset-enrichment.md` - the asset enrichment playbook: parameters and defaults, the deployment-mode prompt (ingest-time parser vs query-time lookup vs automatic lookup; ingest-time requires the parser deployed in AI SIEM), the savelookup table builders, the parser, the validation steps, the Hyperautomation refresh flow, and the gotchas. Read this when deploying or tailoring asset enrichment.
 
 ## Templates
 

@@ -10,15 +10,28 @@ null on at least one tenant. The only query path to them is the PowerQuery `data
 (`datasource assets from 'surface/identity'` and `'surface/endpoint'`). See
 `sentinelone-powerquery/references/datasource-command.md`.
 
-## Prompts (one required question, the rest defaulted)
+## Prompts (two required questions, the rest defaulted)
 
-Adding an enrichment should take ONE multi-select question. Everything else has a safe default,
-so do not ask for it unless the answer is genuinely ambiguous or the user volunteers a change.
+Adding an enrichment takes TWO short questions, what to enrich with and the deployment mode.
+Everything else has a safe default, so do not ask for it unless the answer is genuinely ambiguous
+or the user volunteers a change.
 
-- **Required, multi-select:** "What should each event be enriched with?" Offer the enrichment
-  source catalog below and let the user pick any combination (for example Device + User, or
-  Device + Vulnerabilities + Alerts).
-- **Optional toggle (default: parser):** ingest-time parser, or query-time `| lookup`. See the mode table.
+- **Required, multi-select, what to enrich with:** "What should each event be enriched with?" Offer
+  the enrichment source catalog below and let the user pick any combination (for example Device + User,
+  or Device + Vulnerabilities + Alerts).
+- **Required, single-select, the deployment mode:** "How do you want the enrichment applied, ingest
+  time with a parser, query-time lookup, or an automatic lookup?" Always ask this; do not assume a
+  default. The three modes:
+  - **Ingest time (parser)** — the context is stamped on every event at ingest by an SDL log parser.
+    This **requires the parser to be deployed in AI SIEM (Singularity Data Lake)**. Once deployed the
+    context is always-on and queryable like any native field, and this is the only mode that lets STAR
+    detections auto-map the asset, because the parser also stamps `device.uid` / `user.uid` + `class_uid`
+    from the enriched ids. Best for always-on context on a source.
+  - **Lookup (query time)** — no parser; the analyst joins the lookup table at query or dashboard time
+    with `| lookup`. Lean storage, nothing is written on the event, fields are chosen per query.
+  - **Auto lookup (automatic lookup)** — a tenant-wide automatic lookup applied at query time, for small
+    shared reference sets only (100-row / 5 MB / 50-col cap). It does NOT cover the full asset tables and
+    does not apply inside dashboards, alert triggers, or parser PowerQueries.
 - **Optional toggle (default: daily):** Hyperautomation refresh cadence, or none.
 
 Auto-derived, do NOT prompt for these (state them in the preview instead):
@@ -61,17 +74,20 @@ Cloud, confirm the real source columns first with `| datasource <name> [from <da
 | savelookup '{{PREFIX}}VulnLookup'
 ```
 
-### Enrichment mode (the optional toggle)
+### Enrichment deployment mode (the second prompt)
 
-| Mode | Applied | Stored on event | Table size limit | Best for |
-|---|---|---|---|---|
-| parser (computeFields lookup) | ingest | yes, all fields | up to 150 MB per table | always-on context on a source |
-| query (`\| lookup`) | query time | no | up to 150 MB per table | lean storage, analyst picks fields, works in dashboards |
-| auto (automatic lookup) | query time, tenant-wide | no | 100 rows, 5 MB, 50 cols | small shared reference sets only |
+| Mode (what the user picks) | Applied | Stored on event | Needs a parser in AI SIEM? | Asset auto-maps on detections? | Table size limit | Best for |
+|---|---|---|---|---|---|---|
+| **Ingest time (parser)** | ingest | yes, all fields | **Yes** (`/logParsers/<name>`, account scope) | **Yes** (parser stamps `device.uid`/`user.uid` + `class_uid`) | up to 150 MB per table | always-on context on a source |
+| **Lookup (query time)** | query time | no | no | no (analyst joins at query time) | up to 150 MB per table | lean storage, analyst picks fields, works in dashboards |
+| **Auto lookup** | query time, tenant-wide | no | no | no | 100 rows, 5 MB, 50 cols | small shared reference sets only |
 
-Automatic lookups do not apply inside dashboards, alert triggers, or parser PowerQueries, and the
-100-row cap rules out the full asset tables. Use parser or query mode for the full tables; reserve
-auto for small sets. See `sentinelone-powerquery/references/automatic-lookups.md`.
+**Ingest time (parser) requires the parser to be deployed in AI SIEM (Singularity Data Lake)** with
+`sdl_put_file` to `/logParsers/<name>` at account scope (parsers are account-level), and it is the only
+mode that puts the binding fields on the event so STAR detections auto-map the asset. Automatic lookups
+do not apply inside dashboards, alert triggers, or parser PowerQueries, and the 100-row cap rules out the
+full asset tables. Use ingest or query mode for the full tables; reserve auto for small sets. See
+`sentinelone-powerquery/references/automatic-lookups.md`.
 
 **A parser cannot query `datasource` directly: a lookup table is mandatory for parser mode.**
 Tenant-validated 2026-06-14: deploying a parser whose `computeFields` used

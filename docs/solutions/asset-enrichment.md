@@ -18,8 +18,9 @@ validates. Example prompts:
 - *"Enrich the firewall logs with device and user info"*
 - *"Add asset enrichment, query-time only, no parser"*
 
-Adding an enrichment is a single multi-select question, "What should each event be enriched
-with?", from this catalog. Pick any combination:
+Adding an enrichment is two short questions: what to enrich with (multi-select, from the catalog
+below) and the **deployment mode** (ingest-time parser, query-time lookup, or automatic lookup, see
+"Enrichment deployment mode"). Pick any combination of enrichments:
 
 - *"Add enrichment: device context and open vulnerabilities, keyed on hostname"*
 - *"Enrich each event with user AD groups and privilege, and the device criticality"*
@@ -37,13 +38,18 @@ Everything else (artifact name prefix, the source being enriched, key field name
 field set, empty-value suppression, target site) is auto-derived and shown in the preview, not
 prompted.
 
-## Enrichment modes
+## Enrichment deployment mode
 
-| Mode | When applied | Stored on event | Table cap | Best for |
-|---|---|---|---|---|
-| Parser (default) | at ingest | yes, all fields | up to 150 MB per table | always-on context on a source |
-| Query-time `\| lookup` | at query time | no | up to 150 MB per table | lean storage, analyst picks fields, dashboards |
-| Automatic lookup | at query time, tenant-wide | no | 100 rows / 5 MB / 50 cols | small shared reference sets only |
+The skill always asks which of three modes to use:
+
+| Mode | When applied | Stored on event | Needs parser in AI SIEM | Auto-maps asset on detections | Table cap |
+|---|---|---|---|---|---|
+| Ingest time (parser) | at ingest | yes, all fields | yes | yes | up to 150 MB per table |
+| Lookup (query time) | at query time | no | no | no | up to 150 MB per table |
+| Auto lookup | at query time, tenant-wide | no | no | no | 100 rows / 5 MB / 50 cols |
+
+Ingest-time mode requires the parser to be deployed in AI SIEM (Singularity Data Lake) and is the only
+mode that stamps the binding fields onto events so STAR detections auto-populate the Target Asset.
 
 A parser cannot read the Asset Inventory live: the `datasource` command is rejected inside a parser
 (it is a query-only command), so parser mode always needs a materialized lookup table (the refresh
