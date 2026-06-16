@@ -88,6 +88,8 @@ Non-strict variants flatten arrays into human-readable but lossy strings that `a
 
 Non-array behavior is identical to the non-strict variant.
 
+**Single-element arrays in non-strict mode become a bracket-wrapped string, not an indexable field.** A source field like `"user": ["a@b.com"]` parsed with non-strict `dottedJson` lands as the literal string `unmapped.user = "[a@b.com]"` (brackets kept, inner quotes stripped). Indexing it as `unmapped.user.0` returns null, so a `copy` or `rename` from `unmapped.user.0` is a silent no-op. If you only need the scalar (not the array), strip the brackets in a `computeFields` rewrite before the `mappings` block: `| let user = (unmapped.user == null ? null : replace(unmapped.user, '[][]', ''))`. The `[][]` regex class matches either bracket without escaping. If you need the value as a real array, use `strictDottedJson` with `array_get(...)` / `array_from_json(...)` instead. Tenant-validated 2026-06-16 on Zscaler firewall logs.
+
 ## Language-flavored dictionaries
 
 | Directive | Syntax |

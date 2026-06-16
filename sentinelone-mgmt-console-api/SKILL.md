@@ -247,7 +247,7 @@ Note: `name__contains` filter silently returns 0 for scheduled rules when `isLeg
 }
 ```
 
-**ENABLE/DISABLE** — dedicated PUT endpoints, both require `ids` and `siteIds` in filter:
+**ENABLE/DISABLE** — dedicated PUT endpoints. The filter takes `ids` plus an optional scope (`siteIds` or `accountIds`); `ids` alone works because rule IDs are globally unique. Do NOT include `isLegacy` in the body — it returns `400 filter: isLegacy: Unknown field` (`isLegacy` is a GET-listing param only). Tenant-validated 2026-06-16: `{"filter": {"ids": [...]}}` returned `{"affected": N}`.
 
 ```
 PUT /web/api/v2.1/cloud-detection/rules/enable   body: {"filter": {"ids": ["<ruleId>"], "siteIds": ["<siteId>"]}}

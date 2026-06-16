@@ -43,6 +43,8 @@ These are element-wise — don't confuse with the `min()` / `max()` aggregation 
 | `pad_version(x)` | Zero-pad each dotted segment to 5 digits — enables lexicographic version sort |
 | `replace(x, y, z)` | Regex replace in `x`. `y` is a regex (case-insensitive). Use `$1` / `$2` for capture references, `\$` for a literal `$` |
 
+> **String-function gotchas (tenant-validated 2026-06-16):** the substring function is `substr`, not `substring` (`substring(...)` returns `400 Unknown function 'substring'`). Because `replace`'s pattern is a regex, a lone bracket errors: `replace(x, '[', '')` returns `error parsing regexp: missing closing ]`. To strip literal `[` / `]` without escaping, use the character class `[][]` (a `]` placed first in a class is literal), e.g. `replace(x, '[][]', '')`.
+
 ### Method chaining
 
 Strings support `.method()` chaining: `len(x)` → `x.len()`, `substr(x, y, z)` → `x.substr(y, z)`. Drop the first (string) argument.

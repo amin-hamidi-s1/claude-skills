@@ -161,6 +161,14 @@ rules from `assets/onboarding_detection.template.json`. Map every rule to MITRE 
 description. Use Purple AI to draft each PowerQuery body, then validate it parses and returns
 rows against the live data before deploying.
 
+When validating against demo or freshly seeded data, expect count/volume-threshold rules
+(beaconing by repeat count, destination fan-out, large transfer) to return zero rows, because
+seed data is usually low-cardinality (about one event per entity) so the threshold is never
+crossed. That is not a rule defect. Lead the "returns rows" gate with attribute/category rules
+(for example `threat_category='...'`), keep the count-based rules, and note they validate only
+against production volume. Never lower a production threshold just to make seed data fire.
+Tenant-validated 2026-06-16 on Zscaler firewall logs.
+
 **Present detections to the user for review before deploying.** Show the rule name, severity,
 MITRE mapping, and the PowerQuery body for each candidate, and wait for the user to approve (or
 prune) the set before any `POST /cloud-detection/rules`. Do not auto-deploy detections.
@@ -282,9 +290,12 @@ the example normalised-and-enriched record, then hand off the rendered files.
 - Reuse the asset-enrichment datatables if they already exist; do not rebuild them per source.
 - Capturing an ISO8601 string into the reserved `timestamp` field can silently drop the event;
   capture it under `unmapped.*` and let the ingest receive-time stand for near-real-time sources.
-- Enrichment on a network source keys on IP, not hostname. Build an IP-keyed endpoint lookup and
-  key the parser `| lookup ... by device_ip = unmapped.src_ip` (use the pre-rename `unmapped.*`
-  field, since the `computeFields` rewrite runs before `mappings` renames).
+- Enrichment on a network source keys on IP, not hostname. Build an IP-keyed endpoint lookup
+  (`assets/savelookup_endpoint_byip.pq`, which puts `device_ip` first so the join resolves and
+  carries `device_agentid` / `device_assetid` for Target-Asset binding) and key the parser
+  `| lookup ... by device_ip = unmapped.<client_ip>` (use the pre-rename `unmapped.*` field, since
+  the `computeFields` rewrite runs before `mappings` renames). Reuse ONE generic IP-keyed table
+  (for example `assetEndpointByIp`) across all network sources rather than building one per source.
 
 ## Reference deployment (validated 2026-06-13, usea1-purple)
 
@@ -344,3 +355,38 @@ First live onboarding: **Cisco Meraki** (`onboard cisco_meraki logs`).
   `"hourly"` is rejected with HTTP 422. For an hourly check use
   `"schedule_method": "interval"` with `schedule_value:[{interval_unit:"hours", interval_value:1}]`
   and `start_at_method:"date"` + a `start_at` ISO timestamp.
+
+## Reference deployment: Zscaler Internet Access (validated 2026-06-16, usea1-purple)
+
+Second live onboarding: **Zscaler Internet Access** firewall logs (`onboard zscaler logs`).
+
+- Source located by `parser='zscaler_firewall_logs-latest'` with no `/logParsers/` file and no
+  `dataSource.name` (the un-normalised onboarding gap). Body is ZIA firewall JSON-per-line in `message`.
+- Field map (ZIA to OCSF): client source `csip` to `src_ip` / `src_endpoint.ip`, `csport` to
+  `src_port`; client destination `cdip` to `dst_ip` / `dst_endpoint.ip`, `cdport` to `dst_port`;
+  `proto` to `protocol`; `action` (Allow/Redirect/Block/Drop) to `action` + `disposition`; `nwsvc`
+  to `service`; `nwapp` to `app_name`; `inbytes`/`outbytes` to `traffic.bytes_in`/`traffic.bytes_out`;
+  `destcountry` to `dst_endpoint.location.country`; `rulelabel` to `firewall_rule.name`;
+  `devicehostname` to `src_endpoint.hostname`; threat fields `threatcat`/`threatname`/`threat_score`/
+  `threat_severity` preserved. Class set as constants: `class_uid` 4001, `category_uid` 4,
+  `type_uid` 400106, `activity_id` 6.
+- The `user` field is a single-element JSON array. Non-strict `dottedJson` rendered it as the
+  bracket-string `[a@b.com]` and `unmapped.user.0` was null; recovered the scalar with a
+  `computeFields` rewrite `| let user = (unmapped.user == null ? null : replace(unmapped.user,
+  '[][]', ''))`. This forced a v1.0.0 to v1.0.1 reparse. See the bracket-string note in
+  `sentinelone-sdl-log-parser/references/parse-directives.md`.
+- Device enrichment via the shared IP-keyed table `assetEndpointByIp` (built from
+  `assets/savelookup_endpoint_byip.pq`), joined `by device_ip = unmapped.csip` (network source keys
+  on the internal client IP).
+- Deployed live: parser `/logParsers/zscaler_firewall_logs-latest` (v1.0.1), dashboard
+  `/dashboards/Zscaler Internet Access Overview` (Overview + Threats tabs), lookup
+  `/datatables/assetEndpointByIp`, 5 account-scope STAR detections (Active): C2/Botnet (T1071),
+  Cryptocurrency Mining (T1496), DNS Tunneling (T1071.004/T1048), Malware-Ransomware File Delivery
+  (T1105/T1566), Data Theft (T1567/T1048), and the account-scope HA flow "Zscaler Threat Response"
+  (imported as Private Draft, then published to Shared Draft).
+- Enable-endpoint quirk: `PUT /cloud-detection/rules/enable` rejects `isLegacy` in the filter
+  (`400 Unknown field`); `{"filter": {"ids": [...]}}` alone succeeded with `{"affected": 5}`.
+- Detection validation on seeded data: count/volume-threshold rules (high-frequency blocked retries,
+  allowed-C2) returned zero rows because the seed stream is low-cardinality (about one event per
+  source IP); category rules (`threat_category='...'`) returned rows. Led the validation gate with
+  category rules.

@@ -5,17 +5,21 @@
 #   ./scripts/build.sh            # build everything into dist/
 #   ./scripts/build.sh --clean    # remove old .skill/.plugin from dist/ first, then build
 #
-# Source layout expected:
+# Source layout expected (all 7 skills live at the repo root, single source of truth):
 #   claude-skills/
-#     sentinelone-mgmt-console-api/   <- source skill
+#     sentinelone-mgmt-console-api/    <- source skill
 #     sentinelone-powerquery/          <- source skill
 #     sentinelone-sdl-api/             <- source skill
 #     sentinelone-sdl-dashboard/       <- source skill
 #     sentinelone-sdl-log-parser/      <- source skill
+#     sentinelone-sdl-solutions/       <- source skill
+#     sentinelone-hyperautomation/     <- source skill
+#     .claude-plugin/marketplace.json  <- marketplace catalog (points at the plugin dir)
 #     sentinelone-skills-plugin/
 #       .claude-plugin/plugin.json
-#       skills/
-#         sentinelone-hyperautomation/ <- only skill that lives here (no standalone source)
+#       skills/                        <- symlinks to ../../<skill> (committed; keeps the
+#                                         plugin dir self-contained for marketplace installs
+#                                         without duplicating skill content)
 #       scripts/build.sh  (this file)
 #       dist/                          <- output
 #
@@ -36,7 +40,9 @@ PLUGIN_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 REPO_ROOT="$(cd "$PLUGIN_DIR/.." && pwd)"
 DIST_DIR="$PLUGIN_DIR/dist"
 
-# Skills sourced directly from the repo root (no copies needed)
+# All skills live at the repo root (single source of truth). The plugin's
+# skills/ directory mirrors these as symlinks so the plugin is self-contained
+# for direct marketplace installs without duplicating content in git.
 SOURCE_SKILLS=(
     sentinelone-mgmt-console-api
     sentinelone-powerquery
@@ -44,10 +50,6 @@ SOURCE_SKILLS=(
     sentinelone-sdl-dashboard
     sentinelone-sdl-log-parser
     sentinelone-sdl-solutions
-)
-
-# Skills that only exist inside the plugin folder
-PLUGIN_ONLY_SKILLS=(
     sentinelone-hyperautomation
 )
 
@@ -83,6 +85,28 @@ for skill_name in sentinelone-mgmt-console-api sentinelone-sdl-api; do
     fi
 done
 
+# ---------------------------------------------------------------------------
+# 0b. Refresh the committed plugin skills/ symlinks.
+#     A marketplace installs the plugin DIRECTORY as-is (Claude Code copies
+#     only the plugin dir to its cache, so it cannot reach skills outside the
+#     plugin). To keep a single source of truth at the repo root with no
+#     duplicated content, plugin skills/ holds symlinks to ../../<skill>.
+#     Recreate them here so the set always matches SOURCE_SKILLS.
+# ---------------------------------------------------------------------------
+PLUGIN_SKILLS_DIR="$PLUGIN_DIR/skills"
+mkdir -p "$PLUGIN_SKILLS_DIR"
+for skill_name in "${SOURCE_SKILLS[@]}"; do
+    link="$PLUGIN_SKILLS_DIR/$skill_name"
+    target="../../$skill_name"
+    # Idempotent: leave a correct symlink in place (some mounts disallow
+    # unlinking). Only (re)create when missing or pointing elsewhere.
+    if [ -L "$link" ] && [ "$(readlink "$link")" = "$target" ]; then
+        continue
+    fi
+    rm -rf "$link" 2>/dev/null || true
+    ln -s "$target" "$link"
+done
+
 # Build into a temp directory first to avoid filesystem permission issues
 TMP_DIST="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIST"' EXIT
@@ -106,7 +130,7 @@ zip_skill() {
     echo "  $skill_name.skill  (from $skill_path)"
     local tmp_skill
     tmp_skill="$(mktemp -d)"
-    cp -r "$skill_path" "$tmp_skill/$skill_name"
+    cp -rL "$skill_path" "$tmp_skill/$skill_name"
     # Strip non-distributable artifacts: runtime state, byte-compiled caches,
     # editor cruft. ``baselines/`` holds tenant-specific output from the
     # source-agnostic baseliner (`baseline_anomaly.py`) and MUST NOT ship.
@@ -122,14 +146,9 @@ zip_skill() {
     rm -rf "$tmp_skill"
 }
 
-# Source skills from repo root
+# All skills sourced from repo root
 for skill_name in "${SOURCE_SKILLS[@]}"; do
     zip_skill "$skill_name" "$REPO_ROOT/$skill_name"
-done
-
-# Plugin-only skills from inside the plugin folder
-for skill_name in "${PLUGIN_ONLY_SKILLS[@]}"; do
-    zip_skill "$skill_name" "$PLUGIN_DIR/skills/$skill_name"
 done
 
 # ---------------------------------------------------------------------------
@@ -145,18 +164,15 @@ echo "Building plugin: $PLUGIN_FILENAME"
 TMP_PLUGIN="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIST" "$TMP_PLUGIN"' EXIT
 
-# Copy the plugin metadata, hooks (e.g., SessionStart credential bootstrap),
-# and plugin-only skills.
+# Copy the plugin metadata and hooks (e.g., SessionStart credential bootstrap).
 cp -r "$PLUGIN_DIR/.claude-plugin" "$TMP_PLUGIN/"
 [ -d "$PLUGIN_DIR/hooks" ] && cp -r "$PLUGIN_DIR/hooks" "$TMP_PLUGIN/"
 mkdir -p "$TMP_PLUGIN/skills"
-for skill_name in "${PLUGIN_ONLY_SKILLS[@]}"; do
-    cp -r "$PLUGIN_DIR/skills/$skill_name" "$TMP_PLUGIN/skills/"
-done
 
-# Copy source skills in
+# Copy all source skills in (dereference symlinks with -L so the .plugin is a
+# fully self-contained archive regardless of the plugin skills/ symlinks).
 for skill_name in "${SOURCE_SKILLS[@]}"; do
-    cp -r "$REPO_ROOT/$skill_name" "$TMP_PLUGIN/skills/"
+    cp -rL "$REPO_ROOT/$skill_name" "$TMP_PLUGIN/skills/"
 done
 
 # Strip non-distributable artifacts from the staged plugin tree before zipping.

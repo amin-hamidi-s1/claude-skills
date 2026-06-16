@@ -905,6 +905,9 @@ Replicate this shape for any investigation that culminates in deliverables, rega
 - NEVER use bare `*` as the initial filter — causes HTTP 500 (`"Don't understand [*]"`). Use a field presence check like `event.time=*` or `dataSource.name=*` instead.
 - NEVER start a query with `|` and no initial predicate — also causes a 500.
 - NEVER use `| head N` — not a valid command, returns HTTP 500 `Unknown command [head]`. Use `| limit N`.
+- NEVER use bare `contains`: `field contains 'x'` returns HTTP 400. Use `field contains:anycase("x")` (or `contains:matchcase`). Double quotes inside the modifier; single quotes are fine for `=` equality.
+- Bracketed array fields (`resources[0].*`, `finding_info.attacks[0].*`) work in `columns` and `group by` but NOT as a filter predicate; predicate use returns HTTP 400. Filter on `class_uid` or `finding_info.title`, or take asset context from `get_alert` plus the inventory record.
+- Purple-AI sometimes ANDs across schema families (e.g. `event.type=="Login"` AND `winEventLog.id ...`), which returns empty because the record shapes differ. Split such queries by `dataSource.name`.
 
 ## SDL Dashboard — Common Rendering Pitfalls
 
@@ -985,6 +988,8 @@ The default response from this endpoint filters to **legacy event-based rules on
 
 **Rule:** every call to `/cloud-detection/rules` (list, count, paginate, filter by site/scope/severity) MUST include `params={"isLegacy": false, ...}`. There is no use case in this project where the legacy-only view is the correct view. The same applies to any rule-export, rule-count, or rule-history endpoint under `/cloud-detection/`.
 
+**`isLegacy` is a GET-read parameter only.** Do NOT carry it into the `enable` / `disable` action PUTs — `{"filter": {"ids": [...], "isLegacy": false}}` returns `400 filter: isLegacy: Unknown field`. Those action endpoints take `{"filter": {"ids": [...]}}` (plus an optional `accountIds` / `siteIds` scope; `ids` alone is sufficient since rule IDs are globally unique). See the gotcha table below.
+
 **Symptom you forgot:** the response total is suspiciously small (single digits or low teens), all `queryType` values are `"events"`, and you see zero `"scheduled"` rules.
 
 ### Deployment gotchas
@@ -1001,3 +1006,34 @@ When deploying STAR / Custom Detection rules via `POST /web/api/v2.1/cloud-detec
 | Rule-creation payload: PQ goes inside `data.scheduledParams.query`, NOT `data.s1ql` | `s1ql` is for `queryType: "events"`. PowerQuery rules use the `scheduledParams` block: `{query, lookbackWindowMinutes, runIntervalMinutes, threshold: {value, operator}}` |
 | Site name lookup returns nothing | Console site names can include spaces (e.g. `acme demo`, not `acme-demo`). Use `name__contains=<substring>` to fuzzy-match, then exact-match by id. |
 | Rule listing returns 0 after successful creation | The `GET /cloud-detection/rules?siteIds=...` filter shape varies by tenant. Trust the POST's returned `data.id` — that's authoritative. |
+| `400: filter: isLegacy: Unknown field` on `PUT /cloud-detection/rules/enable` or `/disable` | `isLegacy` is a GET-listing param only. The enable/disable filter takes `{"ids": [...]}` (plus optional `accountIds` / `siteIds`); `ids` alone works since rule IDs are globally unique. Do not carry `isLegacy` into the action endpoints. |
+
+---
+
+## Self-Learning Protocol & Session Learnings Ledger
+
+This file improves itself. At the END of every session, before signing off, run a learnings pass:
+
+1. **Extract** durable, reusable learnings from the session: working query patterns, tool/syntax pitfalls, verdict heuristics, environment facts. Skip one-off case detail (specific alert IDs, hostnames, counts).
+2. **Compound, do not accumulate.** Merge each learning into the closest existing ledger entry or formal section; supersede stale facts in place; never duplicate a rule already stated elsewhere in this file. Once an entry is stable and broadly applicable, promote it into its proper section and delete it from the ledger.
+3. **Stay lean (token budget).** Each ledger entry is 1 to 2 lines. Keep the ledger under ~40 lines. If an addition would exceed that, compress or merge older entries first; prefer editing a line over adding one.
+4. **Approval gate.** Present the proposed diff and the estimated token delta to the user. Never self-edit this file (or the schema cache) without explicit approval.
+5. **Apply on approval** here, and for schema/field facts also to `s1_sdl_schema_cache.json` with a `schema_cache_version` bump.
+
+### Session Learnings Ledger
+_Compounded and lean. Promote stable items into formal sections, then prune. Newest learnings appended; merge rather than restate._
+
+- **Windows auth triage:** `winEventLog.description` holds the full human-readable Target/Source/Status block; use it when `winEventLog.data.event.eventData.*` field names are uncertain. Core IDs: 4625 fail, 4624 success, 4768/4769 Kerberos, 4771 pre-auth fail, 4776 NTLM, 4740 lockout.
+- **4625 SubStatus decode:** `0xC000006A` wrong password (user exists), `0xC0000064` no such user, `0xC0000234` locked, `0xC0000072` disabled, `0xC000006F`/`0xC0000070` time/workstation restriction.
+- **Auth pattern shapes:** spray = 1 password x many accounts; brute = many passwords x 1 account (external/unknown source); benign service-account = many rapid fails x 1 account from a known internal host that ALSO has same-day successful (esp. Kerberos) logons and no lockout. Confirm the shape before escalating a "password spray" label.
+- **Verdict `TRUE_POSITIVE_BENIGN`** = detection real, cause benign; treat like FP/Benign for precedence (do not override without new evidence).
+- **Identity / Ranger AD alerts:** depth comes from DC Windows Security auth events (above), not EDR process storylines. Section 4a is EDR-centric; apply the auth-event checklist instead for identity detections.
+- **IOC enrichment is external-only.** RFC1918 / no-external-indicator events are enrichment-N/A; state that explicitly and never fabricate a VT lookup.
+- **DC determination:** trust AD DN / OU placement and tags over the `is_dc_server` boolean (observed `false` on a confirmed DC).
+- **docx build env:** registry `npm install` is blocked (403). Use global docx-js via `NODE_PATH=/usr/local/lib/node_modules_global/lib/node_modules`. `python-docx`, `pandoc`, `soffice`, `pdftoppm` are present. Scrub em-dashes and range en-dashes from generated documents per the global style rule.
+- **Validated Identity/auth PQ library** (replace `<HOST>` / `<ACCOUNT>`):
+  - baseline: `dataSource.name='Windows Event Logs' winEventLog.data.event.system.computer contains:anycase("<HOST>") | group cnt=count() by winEventLog.id | sort -cnt | limit 50`
+  - 4625 detail: add `winEventLog.id=4625 | columns event.time, winEventLog.description | sort -event.time | limit 50`
+  - fleet sweep: `dataSource.name='Windows Event Logs' winEventLog.id=4625 | group failures=count() by winEventLog.data.event.system.computer | sort -failures`
+  - successes: `... winEventLog.id=4624 winEventLog.description contains:anycase("<ACCOUNT>") | columns event.time, winEventLog.data.event.system.computer, winEventLog.description`
+  - alert stream: `dataSource.name='alert' class_uid=99602001 | columns time, finding_info.title, severity_id, status, finding_info.uid | sort -time | limit 20`

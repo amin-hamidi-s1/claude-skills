@@ -275,6 +275,8 @@ PUT /web/api/v2.1/cloud-detection/rules/disable     # same shape
 
 `GET /cloud-detection/rules?ids=...&accountIds=...&isLegacy=false` requires `isLegacy=false` for scheduled rules — without it the list call returns zero results even when the rules exist and the POST response gave you their IDs.
 
+`isLegacy` is a GET-listing query parameter ONLY. Do NOT put it in the `enable` / `disable` PUT body: `{"filter": {"ids": [...], "isLegacy": false}}` returns `400 filter: isLegacy: Unknown field`. The enable/disable filter accepts `ids` plus an optional scope (`accountIds` / `siteIds`); `ids` alone is sufficient because rule IDs are globally unique. Tenant-validated 2026-06-16: `PUT /cloud-detection/rules/enable` with `{"filter": {"ids": [...]}}` returned `{"affected": N}`.
+
 ### Validate the rule is Active before ingesting test data (mandatory)
 
 Enabling a rule does NOT make it evaluate immediately. After `PUT .../enable` the rule reports `statusReason: "...will become Active within an hour"` and stays inactive until the platform propagates it (up to ~60 minutes). Events rules evaluate streaming at ingest, so any test event that arrives BEFORE the rule is Active is never evaluated, and you will wrongly conclude the rule or the event attributes are broken.
