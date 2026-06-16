@@ -386,7 +386,8 @@ Upgrades:
 
 - **Docker**: bump the tag in `claude_desktop_config.json` (e.g. `:1.2.1` to `:1.2.2`) and restart Claude Desktop. The new image pulls on first launch.
 - **npx/uvx**: effectively free; `npx -y` and `uvx` re-resolve the MCP servers to the latest published version on each Claude Desktop launch.
-- **Plugin**: single-file replace via Cowork → Customize → Browse plugins, regardless of which install path you chose.
+- **Plugin**: Plugin: download the new .plugin from sentinelone-skills-plugin/dist/, open Cowork → Customize → Browse plugins, upload, click Replace when prompted.
+
 
 ---
 
