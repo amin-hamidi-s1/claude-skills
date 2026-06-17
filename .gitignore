@@ -1,7 +1,7 @@
 # Secrets — never commit
 **/config.json
-# Don't commit a real credentials.json. Anywhere. The example file
-# (credentials.example.json) is safe to track.
+# Don't commit a real credentials.json. Anywhere.
+# (Credential keys are documented in sentinelone-mcp/README.md.)
 **/credentials.json
 *.env
 .env.*

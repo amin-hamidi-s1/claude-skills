@@ -610,7 +610,7 @@ Every time somebody rolls their own `requests.post(...)` for a PowerQuery, one o
 | A console entity — threat, agent, site, policy, IOC, group | REST via `s1_client.py` | Not a log query. `GET /web/api/v2.1/{threats,agents,sites,...}`. |
 | Natural-language hunt that can be hand-reviewed | `purple_ai.purple_query(...)` then LRQ-execute the returned PQ | Purple generates PQ text; `pq.py` runs it. |
 
-If the user names a vendor ("Prompt Security", "Zscaler", "Okta", "FortiGate") and says "query" or "search logs", that is always the PQ path, never UAM filter syntax.
+If the user names a vendor ("Example Source", "Zscaler", "Okta", "FortiGate") and says "query" or "search logs", that is always the PQ path, never UAM filter syntax.
 
 ### Step 1 — use `scripts/pq.py`, not inline `requests`
 
@@ -625,7 +625,7 @@ c = S1Client()
 # One call. Handles launch, polling, forward-tag, cancel, retry, the lot.
 res = run_pq(
     c,
-    "dataSource.name = 'Prompt Security' "
+    "dataSource.name = 'Example Source' "
     "| group ct = count() by event.type "
     "| sort -ct "
     "| limit 50",
@@ -658,7 +658,7 @@ The helper does ALL of this for you, so there is nothing to remember:
        print(s["dataSource.name"], s["dataSource.category"], s["ct"])
    ```
 
-   If "Prompt Security" isn't in the list, the tenant isn't ingesting it — no amount of widening the window will help. If it's there under a different spelling (`"PromptSecurity"`, `"Prompt Sec"`), use the exact string.
+   If "Example Source" isn't in the list, the tenant isn't ingesting it — no amount of widening the window will help. If it's there under a different spelling (`"PromptSecurity"`, `"Prompt Sec"`), use the exact string.
 2. **Compare `matchCount` vs `row_count`.** `matchCount=0` means the initial filter discarded everything before any aggregation — the filter is too tight (or naming the wrong thing). `matchCount > 0` with `row_count = 0` means a post-pipe stage (`| group`, `| filter after group`) ate the rows — inspect the pipe.
 3. **Only after the above come back clean**, widen the time window — in that order: 24h → 7d → 30d.
 
@@ -969,7 +969,7 @@ Rules of thumb:
 from inspect_source import discover_schema, pick_keys
 
 schema = discover_schema(
-    client, "Prompt Security",
+    client, "Example Source",
     hours=24, sample=150,
     extra_filter="(tag != 'logVolume' OR !(tag = *))",  # ALWAYS exclude logVolume
     backend="auto",   # sync SDL first, LRQ LOG fallback
@@ -1005,9 +1005,9 @@ The `OR !(tag = *)` half keeps sources that don't emit `tag` at all (rather than
 | Windows Event Logs | 3.1s | 1h | 150 | 148 | `winEventLog.data.event.eventData.subjectUserName` | `event.type` |
 | FortiGate | 2.5s | 1h | 150 | 247 | `device.name` | `event.type` |
 | Zscaler Internet Access | 2.5s | 1h | 150 | 47 | `None` | `action` |
-| Prompt Security | 16.8s | 24h | 133 | 59 | `user` | `action` |
+| Example Source | 16.8s | 24h | 133 | 59 | `user` | `action` |
 
-Four of five land in ~3s because busy sources satisfy the `min_events=50` threshold on the 1h rung. Only low-volume sources (demo Prompt Security) pay the full escalation cost (1h -> 4h -> 24h = 3 rungs). Reproduce with `python scripts/bench_5_sources.py`.
+Four of five land in ~3s because busy sources satisfy the `min_events=50` threshold on the 1h rung. Only low-volume sources (demo Example Source) pay the full escalation cost (1h -> 4h -> 24h = 3 rungs). Reproduce with `python scripts/bench_5_sources.py`.
 
 Zscaler returning `prim_key=None` is a real classifier gap: its user-ish fields are named `deviceowner` / `department` without a separator, so they don't match the `principal_user` regex. This is visible, not hidden. Operators can inspect the `other` class in the report and manually set the prim_key for downstream queries.
 

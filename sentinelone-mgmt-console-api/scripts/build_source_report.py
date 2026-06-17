@@ -19,7 +19,7 @@ on rendering cheap (re-use `--skip-collect` or just re-read the JSON).
 
 Usage
 -----
-    python scripts/build_source_report.py --source "Prompt Security" --days 7
+    python scripts/build_source_report.py --source "Example Source" --days 7
     python scripts/build_source_report.py --source "Zscaler Internet Access" --days 1
     python scripts/build_source_report.py --source "FortiGate" --days 30
 

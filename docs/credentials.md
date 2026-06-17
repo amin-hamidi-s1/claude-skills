@@ -74,21 +74,21 @@ Credentials are resolved in this priority order (highest wins):
 
 ## Setting up credentials.json (Cowork)
 
-Copy the example file from this repo and edit it:
+The full key list and resolution order are documented in the MCP server configuration: see the **Credentials** section of `sentinelone-mcp/README.md`. For the file-based fallback, create `credentials.json` in your Cowork project folder with the keys you need:
 
 ```bash
 # macOS / Linux
 PROJECT_DIR=~/Documents/Claude/Projects/MyProject
-cp sentinelone-skills-plugin/credentials.example.json "$PROJECT_DIR/credentials.json"
+cat > "$PROJECT_DIR/credentials.json" <<'JSON'
+{
+  "S1_CONSOLE_URL": "https://<your-tenant>.sentinelone.net",
+  "S1_CONSOLE_API_TOKEN": "<your-mgmt-console-api-token>"
+}
+JSON
 ${EDITOR:-nano} "$PROJECT_DIR/credentials.json"
 ```
 
-```powershell
-# Windows
-$projectDir = "$env:USERPROFILE\Documents\Claude\Projects\MyProject"
-Copy-Item .\sentinelone-skills-plugin\credentials.example.json "$projectDir\credentials.json"
-notepad "$projectDir\credentials.json"
-```
+Add any `SDL_*` keys you need alongside these (full list in `sentinelone-mcp/README.md`).
 
 When creating the project in Cowork, add `credentials.json` and `CLAUDE.md` under **Add files** so Claude has access to both in every session.
 

@@ -32,7 +32,7 @@ Set credentials as environment variables in `claude_desktop_config.json` inside 
 
 ### Without sentinelone-mcp (direct skill use)
 
-Drop a `credentials.json` file into your Cowork project folder (see [`../credentials.example.json`](../credentials.example.json) for all available keys). The plugin's SessionStart hook auto-discovers it. To trigger a manual refresh: `bash scripts/bootstrap_creds.sh`.
+Drop a `credentials.json` file into your Cowork project folder (see the **Credentials** section of `sentinelone-mcp/README.md` for all available keys). The plugin's SessionStart hook auto-discovers it. To trigger a manual refresh: `bash scripts/bootstrap_creds.sh`.
 
 ```json
 {

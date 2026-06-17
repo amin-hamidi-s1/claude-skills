@@ -34,7 +34,7 @@ Set credentials as environment variables in `claude_desktop_config.json` inside 
 
 ### Without sentinelone-mcp (direct skill use)
 
-The SDL API has four scoped key types plus (optionally) the same management-console API token used by `sentinelone-mgmt-console-api` (`S1_CONSOLE_API_TOKEN`). Drop a `credentials.json` into your Cowork project folder with the keys you need (see [`credentials.example.json`](../credentials.example.json) for all available keys). The plugin's SessionStart hook auto-discovers it; run `bash scripts/bootstrap_creds.sh` to refresh manually:
+The SDL API has four scoped key types plus (optionally) the same management-console API token used by `sentinelone-mgmt-console-api` (`S1_CONSOLE_API_TOKEN`). Drop a `credentials.json` into your Cowork project folder with the keys you need (see the **Credentials** section of `sentinelone-mcp/README.md` for all available keys). The plugin's SessionStart hook auto-discovers it; run `bash scripts/bootstrap_creds.sh` to refresh manually:
 
 ```json
 {

@@ -22,7 +22,7 @@ SOURCES = [
     "Windows Event Logs",
     "FortiGate",
     "Zscaler Internet Access",
-    "Prompt Security",
+    "Example Source",
 ]
 
 LOG_VOLUME_FILTER = "(tag != 'logVolume' OR !(tag = *))"

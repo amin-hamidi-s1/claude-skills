@@ -177,8 +177,14 @@ uvx cache clean purple-mcp
 **Backwards-compatible fallback** (for direct skill usage without `sentinelone-mcp`): place a `credentials.json` in your Cowork project folder. The plugin's SessionStart hook auto-discovers it.
 
 ```bash
-# macOS / Linux
-cp sentinelone-skills-plugin/credentials.example.json ~/Documents/Claude/Projects/PrincipalSOCAnalyst/credentials.json
+# macOS / Linux — create credentials.json with the keys you need.
+# Full key list + resolution order: sentinelone-mcp/README.md (Credentials section).
+cat > ~/Documents/Claude/Projects/PrincipalSOCAnalyst/credentials.json <<'JSON'
+{
+  "S1_CONSOLE_URL": "https://<your-tenant>.sentinelone.net",
+  "S1_CONSOLE_API_TOKEN": "<your-mgmt-console-api-token>"
+}
+JSON
 ${EDITOR:-nano} ~/Documents/Claude/Projects/PrincipalSOCAnalyst/credentials.json
 ```
 

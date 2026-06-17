@@ -65,7 +65,7 @@ If you have `sentinelone-mcp` installed, credentials are set in `claude_desktop_
 
 ### Without sentinelone-mcp (direct skill use)
 
-Drop a `credentials.json` file directly into your Cowork project folder. The plugin's SessionStart hook auto-discovers it. A fully annotated example is at [`credentials.example.json`](credentials.example.json):
+Drop a `credentials.json` file directly into your Cowork project folder. The plugin's SessionStart hook auto-discovers it. The full key list is documented in the **Credentials** section of `sentinelone-mcp/README.md`. Example shape:
 
 ```json
 {

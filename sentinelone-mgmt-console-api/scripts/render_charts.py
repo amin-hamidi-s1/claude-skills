@@ -5,7 +5,7 @@ Input : reports/<slug>_<window>/data.json  (or path via --data)
 Output: reports/<slug>_<window>/charts/*.png
 
 Source-agnostic. Reads `source`, `window_label`, `summary` and the query
-rows from the JSON; does not assume the source is Prompt Security.
+rows from the JSON; does not assume the source is Example Source.
 
 Derives `by_user`, `by_user_blocks`, `by_user_bypass` views from
 `per_user_mix_top10` so the collector only asked the tenant once.

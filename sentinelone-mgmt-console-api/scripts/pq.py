@@ -14,7 +14,7 @@ entire launch-poll-cancel lifecycle so the caller writes one line:
     from pq import run_pq
 
     c = S1Client()
-    res = run_pq(c, "dataSource.name='Prompt Security' "
+    res = run_pq(c, "dataSource.name='Example Source' "
                     "| group ct=count() by event.type | sort -ct",
                  hours=24)
     print(res["row_count"], "rows")
@@ -420,7 +420,7 @@ def list_data_sources(
     -------
         >>> sources = list_data_sources(c, hours=24)
         >>> [s["dataSource.name"] for s in sources[:5]]
-        ['SentinelOne', 'Prompt Security', 'Azure', 'Okta', ...]
+        ['SentinelOne', 'Example Source', 'Azure', 'Okta', ...]
 
     Returns a list of dicts sorted by descending event count.
     """

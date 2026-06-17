@@ -36,7 +36,7 @@ in the mgmt-console-api skill picks these for you. Common defaults:
 | EDR (SentinelOne, Windows Event Logs) | `src.process.user` + `endpoint.name` | `event.type` | `actor.user.name ? actor.user.name : src.process.user` |
 | Firewall / NDR (FortiGate, PAN, Zeek, Suricata) | `src.ip.address` or `device.name` | `unmapped.action` or `event.type` | `actor.user.name ? actor.user.name : src.ip.address` |
 | Web proxy (Zscaler, Cloudflare) | `actor.user.email_addr` or `src.ip.address` | category / action | source-specific |
-| AI security (Prompt Security, etc.) | `user` | `action` | source-specific (run schema discovery) |
+| AI security (Example Source, etc.) | `user` | `action` | source-specific (run schema discovery) |
 
 When in doubt, run `python scripts/inspect_source.py --source "<name>" --window 24h`
 from the mgmt-console-api skill. It returns `prim_key` and `action_key`

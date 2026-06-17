@@ -28,7 +28,7 @@ Why the ``LOG`` queryType rather than ``| columns`` or bare PQ?
 
 CLI:
 
-    python scripts/inspect_source.py --source "Prompt Security" --window 24h
+    python scripts/inspect_source.py --source "Example Source" --window 24h
     python scripts/inspect_source.py --source "Zscaler Internet Access" --window 7d --sample 200
     python scripts/inspect_source.py --list
     python scripts/inspect_source.py --source X --json
@@ -36,7 +36,7 @@ CLI:
 Library:
 
     from inspect_source import discover_schema, pick_keys
-    schema = discover_schema(client, "Prompt Security", hours=24, sample=100)
+    schema = discover_schema(client, "Example Source", hours=24, sample=100)
     prim_key, action_key = pick_keys(schema)
 """
 from __future__ import annotations
@@ -157,7 +157,7 @@ def _run_sdl_query(client: Any, log_filter: str, *,
 
     Windows Event Logs 24h: 3.0s vs 5.8s LRQ (-49%)
     SentinelOne 1h:          3.2s vs 4.6s LRQ (-32%)
-    Prompt Security 7d:      3.2s vs 4.0s LRQ (-21%)
+    Example Source 7d:      3.2s vs 4.0s LRQ (-21%)
     """
     base = client.base_url.rstrip("/")
     jwt = client.api_token
@@ -214,7 +214,7 @@ def _run_lrq_log_query(client: Any, log_filter: str, *,
     estimatedMatchCount: int}``, same shape as ``_run_sdl_query``.
 
     ``log.limit`` is the server-side cap. Setting it to the sample
-    size drops 24s -> 6s on a 7d Prompt Security window.
+    size drops 24s -> 6s on a 7d Example Source window.
     """
     base = client.base_url.rstrip("/")
     jwt = client.api_token
@@ -399,7 +399,7 @@ def discover_schema(client: Any, source: str, *, hours: float = 24,
     # The earliest narrow window that returns >= min_events wins.
     # Rationale: busy sources (SentinelOne, Windows Event Logs,
     # Zscaler) have thousands of events in 1h, which scans in ~3s.
-    # Only sparse sources (Prompt Security demo, audit logs) need
+    # Only sparse sources (Example Source demo, audit logs) need
     # us to widen, which costs another ~3-6s per rung.
     if escalate:
         rungs: List[float] = []
@@ -629,7 +629,7 @@ def main() -> int:
         "writing queries against a source so you don't hardcode "
         "field names that aren't there."))
     ap.add_argument("--source",
-                    help="dataSource.name (e.g. 'Prompt Security')")
+                    help="dataSource.name (e.g. 'Example Source')")
     ap.add_argument("--window", default="24h",
                     help="Sampling window. e.g. 24h, 7d, 30d. Default 24h.")
     ap.add_argument("--sample", type=int, default=50,

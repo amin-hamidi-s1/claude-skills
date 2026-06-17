@@ -7,7 +7,7 @@ Slides that depend on a missing dimension (e.g. no principal field on
 the source) are automatically skipped.
 
 Usage:
-    python3 build_pptx.py --data reports/Prompt_Security_7d/data.json
+    python3 build_pptx.py --data reports/Example_Source_7d/data.json
 
 Output lands next to the input JSON
 (reports/<slug>_<window>/<slug>_CTO_Deck_<window>.pptx).

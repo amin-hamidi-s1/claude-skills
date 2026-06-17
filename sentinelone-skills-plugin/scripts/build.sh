@@ -187,8 +187,6 @@ find "$TMP_PLUGIN" \
     \( -name '*.pyc' -o -name '.DS_Store' -o -name '*.tmp' -o -name '*.log' -o -name '*.bak' -o -name '*.purgebak' -o -name '*.purgebak-pruned*' -o -name '*.orig' \) \
     -delete 2>/dev/null || true
 
-# Copy credentials example if present
-[ -f "$REPO_ROOT/credentials.example.json" ] && cp "$REPO_ROOT/credentials.example.json" "$TMP_PLUGIN/"
 
 (cd "$TMP_PLUGIN" && zip -qr "$PLUGIN_FILE" . \
     --exclude ".git/*" \
