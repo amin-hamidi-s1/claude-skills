@@ -10,7 +10,7 @@ Claude skills for SentinelOne SecOps workflows. Seven skills are included:
 | sentinelone-sdl-dashboard | Design, author, and deploy SDL dashboards: panels, tabs, parameters, and full dashboard JSON |
 | sentinelone-sdl-log-parser | Author and validate SDL log parsers for any log format |
 | sentinelone-hyperautomation | Design and generate Hyperautomation workflow JSON, with optional live console import |
-| sentinelone-sdl-solutions | Deploy packaged, repeatable SDL solutions from one short prompt: data source onboarding (raw stream to OCSF, enrichment, dashboard, MITRE detections, threat-response flow) and asset enrichment of raw logs. Orchestrates the other six skills |
+| sentinelone-sdl-solutions | Deploy packaged, repeatable SDL solutions from one short prompt: data source onboarding (raw stream to OCSF, enrichment, dashboard, MITRE detections, threat-response flow), asset enrichment of raw logs, and UEBA behavioral anomaly detection (z-score baselining of any signal). Orchestrates the other six skills |
 
 ---
 
@@ -100,4 +100,4 @@ Resolution order (highest priority wins):
 
 **sentinelone-hyperautomation**: Design and generate SentinelOne Hyperautomation workflow JSON. Covers all trigger types, action types, functions, conditions, loops, and variable handling. Optionally imports workflows to a live console via API. Created by marco.rottigni@sentinelone.com.
 
-**sentinelone-sdl-solutions**: Deploy packaged, repeatable SDL solutions into a customer environment from one short prompt. Two solutions: data source onboarding (locate a raw source by its `parser` attribute, normalise to OCSF, enrich with device/user context, then build a dashboard, MITRE-mapped detections, and a SOC threat-response Hyperautomation playbook) and asset enrichment of raw logs (device/user context from the Asset Inventory). Orchestrates the other six skills end to end.
+**sentinelone-sdl-solutions**: Deploy packaged, repeatable SDL solutions into a customer environment from one short prompt. Three solutions: data source onboarding (locate a raw source by its `parser` attribute, normalise to OCSF, enrich with device/user context, then build a dashboard, MITRE-mapped detections, and a SOC threat-response Hyperautomation playbook) , asset enrichment of raw logs (device/user context from the Asset Inventory), and UEBA behavioral anomaly detection (baseline any signal and flag z-score SPIKE/DROP/SILENT/NEW deviations). Orchestrates the other six skills end to end.

@@ -20,6 +20,18 @@ for the dashboard); it does not reimplement them.
 - *"Baseline our Google Workspace audit logs and flag spikes"*
 - *"Monitor the Avelios Medical app for unusual user behavior"*
 - *"Find users whose activity today is way off their 30-day normal"*
+- *"Deploy UEBA anomaly detection for Okta on the pmoses demo site, 7-day pooled baseline, z >= 3, with a nightly refresh and dashboard"* (fully specified: spells out the optional parameters so the skill skips the questions)
+
+**Short or detailed, both work.** You only have to name the source (and, for production, the site).
+Everything else has a default: 30-day day-of-week baseline, z >= 3 hard / 2 soft, top-500 pairs,
+02:00 UTC refresh, Medium severity. The skill collects anything missing in one short question set
+and previews the rendered config before deploying, so a one-line prompt triggers the same full
+build; spelling out the parameters just skips the questions and overrides defaults.
+
+**Two steps are intentionally not zero-touch.** The detection rule deploys **Disabled** (enable it
+after a quick review), and the nightly refresh flow imports as a **draft** that needs the
+"SentinelOne SDL" (Bearer) connection bound before it is activated. The skill does both on request;
+it does not silently enable a detection or run a flow without the connection in place.
 
 ## Two ways to run it
 
