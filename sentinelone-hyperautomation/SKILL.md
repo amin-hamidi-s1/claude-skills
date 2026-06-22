@@ -194,6 +194,14 @@ action's `name` field. Examples:
 
 The rule: lowercase, spaces become hyphens, special characters dropped.
 
+> ⚠️ **Hyphens and other punctuation in a name are DROPPED, not converted to hyphens.** Only spaces
+> become hyphens. So an action named "Launch CIDR-Excluded Detection" slugifies to
+> `launch-cidrexcluded-detection` (the `CIDR-Excluded` hyphen is removed, merging the words), NOT
+> `launch-cidr-excluded-detection`. Referencing the wrong slug fails with "Action contains invalid
+> references". **Avoid hyphens/punctuation in the name of any action you reference**, use plain
+> space-separated words (e.g. "Launch Detection" → `launch-detection`), or copy the exact slug the
+> UI shows.
+
 ---
 
 ## Integration warning template
@@ -225,6 +233,59 @@ Use this when the workflow contains integration-backed actions:
   ✅ Always use a personal Console User API token for `S1_CONSOLE_API_TOKEN`.
 - ❌ Running an SDL PowerQuery (LRQ / `datasource` / `savelookup`) from an HTTP action bound to the **"SentinelOne"** mgmt connection. That connection signs as `Authorization: ApiToken`, but the SDL query endpoints (`POST /sdl/v2/api/queries` and `POST {sdl-host}/api/powerQuery`) require `Bearer`, so the action returns `HTTP 500 "Header must start with Bearer"`.
   ✅ Bind the **"SentinelOne SDL"** connection (Bearer by default) on the HTTP action. Notes: the ApiToken-only `/web/api/v2.1/dv/events/pq` cannot run the `datasource` command (returns 400) and is just an async wrapper over LRQ, so it is not usable for asset/inventory refresh; `/api/powerQuery` on the SDL host is synchronous (one call completes a `savelookup`) while `/sdl/v2/api/queries` is async. Tenant-validated 2026-06-13.
+
+## Running an SDL LRQ from an HA flow (async launch + poll) — tenant-validated 2026-06-22
+
+`POST /sdl/v2/api/queries` is ASYNC. The launch response is NOT the results: it returns `body.id`
+plus `body.stepsCompleted` / `body.stepsTotal`, and `body.data` is `null` while the query is still
+running. Reading `body.data.values` off the launch response yields null and the downstream Extract
+step fails. Required pattern:
+
+1. **Launch** — `POST {{Connection.protocol}}{{Connection.url}}/sdl/v2/api/queries` with body
+   `{"queryType":"PQ","tenant":true,"startTime":...,"endTime":...,"queryPriority":"HIGH","pq":{"query":...,"resultType":"TABLE"}}`.
+   Capture `body.id` AND the `X-Dataset-Query-Forward-Tag` response header (mandatory, session-scoped,
+   echoed on every GET/DELETE). Extract the header case-insensitively with JQ:
+   `{{Function.JQ(launch-slug.headers, "to_entries | map(select(.key|ascii_downcase==\"x-dataset-query-forward-tag\")) | .[0].value", true)}}`.
+2. **Wait, then poll** — `GET {{Connection.protocol}}{{Connection.url}}/sdl/v2/api/queries/{{local_var.query_id}}?lastStepSeen=0`,
+   echoing header `X-Dataset-Query-Forward-Tag: {{local_var.forward_tag}}`. Done when
+   `body.stepsCompleted >= body.stepsTotal`, until then `body.data` is `null` and reading it errors.
+   A single fixed wait is UNRELIABLE: validated 2026-06-22 a tiny top-1 query was still at 13/16
+   after 20s (`data: null`). Use ~60s minimum for a small query (one Delay then a single GET), and a
+   poll loop (loop → GET → condition `stepsCompleted >= stepsTotal`? → break_loop, else delay 5s) for
+   anything larger or for production.
+3. **Read results from the POLL response, not the launch** — `poll-slug.body.data.columns`
+   (array of `{name}`) and `poll-slug.body.data.values` (2D array). Index with
+   `{{Function.ACCESS_LIST_ITEM(Function.ACCESS_LIST_ITEM(poll-slug.body.data.values, 0), 0)}}`.
+
+**Connection requirement (do not skip):** every SDL HTTP action (launch + poll) and the HEC ingest
+calls must set `use_authentication_data: true` and be bound to the **"SentinelOne SDL"** connection,
+which signs `Authorization: Bearer <jwt>`, the auth LRQ requires. The "SentinelOne" mgmt connection
+signs `ApiToken` and the SDL endpoints reject it with `HTTP 500 "Header must start with Bearer"`.
+Create/verify this connection at Hyperautomation → Integrations → SentinelOne SDL → Add Connection
+(Bearer token) BEFORE activating the workflow; activation otherwise fails 400 "requires configuration".
+
+## Posting a UAM SecurityAlert from an HA flow that actually SURFACES — tenant-validated 2026-06-22
+
+Post ONE self-contained alert to `{HEC_INGEST_URL}/v1/alerts` (Bearer + `S1-Scope` headers). A
+separate `/v1/indicators` call is NOT needed, embed the indicator inline in
+`finding_info.related_events[]` (one round trip, no indicator-registration timing to get wrong). The
+two-call indicator-then-alert flow is fragile (the alert silently drops if the indicator uid hasn't
+registered). Fields the stitcher REQUIRES, or you get HTTP 202 but a SILENT DROP (no alert appears):
+
+- **`class_uid` = `99602001`** ("S1 Security Alert") + `class_name:"S1 Security Alert"`,
+  `type_uid:9960200101`, `type_name:"S1 Security Alert: Create"`. **Generic OCSF `class_uid` 2002 is
+  silently dropped, this was the actual bug.**
+- Top-level **`resources`: [{uid, name, type_id:1, type:"host"}]** (the mapped asset).
+- `category_uid:2`, `category_name:"Findings"`, `activity_id:1`, `severity_id`, `state_id:1`,
+  `s1_classification_id:1`, `attack_surface_ids:[1]`, top-level `time` (epoch ms).
+- `metadata.version:"1.6.0-dev"`, `metadata.extension:{name:"s1",uid:"998",version:"0.1.0"}`,
+  `metadata.product:{name,vendor_name}`, `logged_time`, `modified_time`.
+- `finding_info:{uid,title,desc,related_events:[...]}`. Each related_event needs `uid, class_uid,
+  type_uid, category_uid, activity_id, severity_id, time, message`, `observables[]` (each with BOTH
+  `type` AND `typeName`), and inline `device` + `actor.user`.
+
+Reference builder: `sentinelone-mcp/lib/uam-ingest.js` `buildSecurityAlert({inline:true})`. The alert
+surfaces in UAM ~30-60s after the POST; poll `uam_list_alerts`.
 
 
 ## Workflow import via sentinelone-mcp

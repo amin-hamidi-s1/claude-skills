@@ -396,7 +396,16 @@ found"` means the id is not under that scope (or already deleted).
 }
 ```
 
-**Responses**: `201` success, `422` validation error.
+**Responses**: `201` success (returns the execution object with `id` and `state: "Running"`), `422` validation error.
+
+> **Run-now also works on a SCHEDULED-trigger workflow (validated 2026-06-22).** Despite the name
+> "manual", `POST .../workflow-execution/manual/{id}/{version_id}?accountIds=<acct>` triggers an
+> active scheduled-trigger workflow immediately, no need to wait for its cron. The workflow must be
+> `state: "active"` (bind connections + activate first). Verify the run via the executions endpoints
+> below: poll `GET .../workflow-execution/{execution_id}` until `state` is `"Completed"`, then check
+> `executed_actions` (should equal the action count) and `error_actions` (empty = clean run).
+> Tenant-validated end to end: a CIDR-excluded LRQ + UAM alert flow ran via this endpoint in ~34s,
+> 10/10 actions, `error_actions: []`.
 
 ---
 
