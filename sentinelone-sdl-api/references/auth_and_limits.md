@@ -66,6 +66,8 @@ Non-query operations:
 - Per-operation, per-account: starting budget **200 requests**, refill **100 req/s**.
 - Per IP address: starting budget **1,600 requests**, refill **800 req/s**.
 - Aggregate request bytes per operation: starting budget **30 MB**, refill **4 MB/s**.
+
+Usage Metering datasource calls (`| datasource "metering"` for `tenants` / `reports` / `report_name`) have their own cap: **50 requests/sec with a 100-request burst**, and require the `Metering Reports - View` permission. See `methods.md` → Usage Metering reports.
 - **12 concurrent requests** max from the same API key.
 
 ### Ingestion (moved to HEC)
