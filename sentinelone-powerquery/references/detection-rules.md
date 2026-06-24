@@ -8,9 +8,9 @@ Every Custom Detection / STAR rule is created at `POST /web/api/v2.1/cloud-detec
 
 | Type | `queryType` | Body lives in | Body language | Fires | Asset binding | Mitigation (Active Response) | Use for |
 |---|---|---|---|---|---|---|---|
-| **STAR single-event** | `events` | `data.s1ql` | boolean S1QL, NO pipes | per matching event, streaming at ingest | automatic, from the matched event | supported (`treatAsThreat` Suspicious/Malicious, `networkQuarantine`) | deterministic single-event signatures (a process + cmdline, a registry write, one log line) |
-| **STAR multi-event (correlation)** | `correlation` | `data.correlationParams` (`s1ql` stays `""`) | each sub-query is boolean S1QL, NO pipes | when sub-query match thresholds are met inside a time window, grouped by an entity | automatic, from the matched events; `entityMappings` optional | supported | thresholds (N of X), multi-stage chains, ordered sequences (A then B) |
-| **Scheduled (PowerQuery)** | `scheduled` | `data.scheduledParams.query` (`s1ql` stays `""`) | PowerQuery, pipes allowed | on a schedule (`runIntervalMinutes`) over a lookback window | NOT automatic, set `entityMappings` on the projected columns | NOT supported (`treatAsThreat` must be `UNDEFINED`, `networkQuarantine` false) | aggregation, statistics/baselines, cross-field grouping, lookup/anti-join exclusions |
+| **STAR single-event** | `events` | `data.s1ql` | boolean S1QL, NO pipes | per matching event, streaming at ingest | automatic, from the matched event | inline Active Response (`treatAsThreat` Suspicious/Malicious, `networkQuarantine`) or HA flow | deterministic single-event signatures (a process + cmdline, a registry write, one log line) |
+| **STAR multi-event (correlation)** | `correlation` | `data.correlationParams` (`s1ql` stays `""`) | each sub-query is boolean S1QL, NO pipes | when sub-query match thresholds are met inside a time window, grouped by an entity | automatic, from the matched events; `entityMappings` optional | inline Active Response (`treatAsThreat`) or HA flow | thresholds (N of X), multi-stage chains, ordered sequences (A then B) |
+| **Scheduled (PowerQuery)** | `scheduled` | `data.scheduledParams.query` (`s1ql` stays `""`) | PowerQuery, pipes allowed | on a schedule (`runIntervalMinutes`) over a lookback window | NOT automatic, set `entityMappings` on the projected columns | via HA flow off the alert (`treatAsThreat` must be `UNDEFINED`, `networkQuarantine` false; no inline Active Response) | aggregation, statistics/baselines, cross-field grouping, lookup/anti-join exclusions |
 
 Decision guide:
 
@@ -72,7 +72,7 @@ Tenant-validated 2026-06-24: a single-subQuery correlation (`entity:"user"`, `ma
 
 ### Scheduled (`queryType: "scheduled"`)
 
-PowerQuery body (pipes allowed) in `data.scheduledParams.query`; needs `entityMappings` to bind the asset; no mitigation. Covered in full in "Deploying a rule via the API" and "Scheduled detection rule, full option set" below.
+PowerQuery body (pipes allowed) in `data.scheduledParams.query`; needs `entityMappings` to bind the asset; no inline Active Response (mitigate via a Hyperautomation flow off the alert instead). Covered in full in "Deploying a rule via the API" and "Scheduled detection rule, full option set" below.
 
 ### S1QL string escaping in `events` / `correlation` bodies (validated)
 
@@ -287,7 +287,7 @@ Every option on the rule's Overview page maps to a field in the `POST/PUT /cloud
 | Deduplication logic | `data.scheduledParams.disableStreaksLogic` | inverse: dedup ON ⇔ `disableStreaksLogic:false` |
 | Cool off period | `data.scheduledParams` cool-off settings | suppression window; only present in the payload when enabled (exact key not captured here because it was disabled) |
 | Hide logic | `data.hideLogic` | bool |
-| Treat as threat (Active Response) | `data.treatAsThreat` | `UNDEFINED` / `Suspicious` / `Malicious`. Scheduled rules must use `UNDEFINED` — mitigation/active-response is not supported on scheduled rules |
+| Treat as threat (Active Response) | `data.treatAsThreat` | `UNDEFINED` / `Suspicious` / `Malicious`. Scheduled rules must use `UNDEFINED`: no inline active-response on the rule itself. Drive mitigation from a Hyperautomation flow triggered by the alert instead (any alert can trigger an HA flow) |
 | Network quarantine | `data.networkQuarantine` | bool; not supported on scheduled rules |
 
 ## Deploying a rule via the API
@@ -334,7 +334,7 @@ Notes on the shape:
 - **Run interval and lookback:** match these (e.g. 60 / 60) for non-overlapping evaluation. Setting `lookbackWindowMinutes` higher than `runIntervalMinutes` causes overlap and duplicate alerts.
 - **`status`:** new rules land as `Draft` on creation regardless of the requested status. Enable separately with `PUT /web/api/v2.1/cloud-detection/rules/enable` (body `{"filter": {"ids": [...], "accountIds": [...]}}`).
 - **No `disableAgentMitigation` field:** that property is not part of the scheduled-rule schema. Including it returns HTTP 400 `Unknown field`. Cloud-source PQ rules do not need it.
-- **No `treatAsThreat: "Malicious"`:** scheduled rules accept `treatAsThreat: "UNDEFINED"` (or omit) and `networkQuarantine: false`. Mitigation actions are not supported on scheduled rules.
+- **No `treatAsThreat: "Malicious"`:** scheduled rules accept `treatAsThreat: "UNDEFINED"` (or omit) and `networkQuarantine: false`. Inline (on-rule) mitigation is not supported on scheduled rules; drive mitigation from a Hyperautomation flow triggered by the alert instead.
 
 ### If creation fails with `feature not enabled` or equivalent
 

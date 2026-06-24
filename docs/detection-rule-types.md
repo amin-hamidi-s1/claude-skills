@@ -35,9 +35,11 @@ matrix in [detection-asset-binding.md](./detection-asset-binding.md).
 
 | Type | `queryType` | Body lives in | Body language | Fires | Asset binding | Mitigation | Best for |
 |---|---|---|---|---|---|---|---|
-| STAR single-event | `events` | `data.s1ql` | boolean S1QL, no pipes | per matching event, streaming at ingest | automatic from the matched event | supported | deterministic single-event signatures |
-| STAR multi-event (correlation) | `correlation` | `data.correlationParams` | boolean S1QL per sub-query, no pipes | when sub-query thresholds are met in a time window, grouped by an entity | automatic; `entityMappings` optional | supported | thresholds (N of X) and A-then-B sequences |
-| Scheduled (PowerQuery) | `scheduled` | `data.scheduledParams.query` | PowerQuery, pipes allowed | on a schedule over a lookback window | set `entityMappings` on projected columns | not supported (`treatAsThreat` = `UNDEFINED`) | aggregation, baselines, lookup/anti-join exclusions |
+| STAR single-event | `events` | `data.s1ql` | boolean S1QL, no pipes | per matching event, streaming at ingest | automatic from the matched event | inline Active Response (`treatAsThreat`/`networkQuarantine`) or HA flow | deterministic single-event signatures |
+| STAR multi-event (correlation) | `correlation` | `data.correlationParams` | boolean S1QL per sub-query, no pipes | when sub-query thresholds are met in a time window, grouped by an entity | automatic; `entityMappings` optional | inline Active Response (`treatAsThreat`) or HA flow | thresholds (N of X) and A-then-B sequences |
+| Scheduled (PowerQuery) | `scheduled` | `data.scheduledParams.query` | PowerQuery, pipes allowed | on a schedule over a lookback window | set `entityMappings` on projected columns | via HA flow off the alert (`treatAsThreat` = `UNDEFINED`, no inline Active Response) | aggregation, baselines, lookup/anti-join exclusions |
+
+**Mitigation is possible for all three types.** Single-event and correlation rules support inline Active Response on the rule itself (`treatAsThreat` = `Suspicious`/`Malicious`, `networkQuarantine`). Scheduled rules require `treatAsThreat` = `UNDEFINED`, so they have no inline Active Response, but their alerts, like any alert from any rule type, can trigger a Hyperautomation flow that performs the mitigation (isolate endpoint, block IOC, disable account, and so on). `treatAsThreat` = `UNDEFINED` does not mean mitigation is impossible, only that the rule does not act inline.
 
 Decision guide:
 
@@ -115,7 +117,7 @@ Validated 2026-06-24: a single-subQuery correlation (`entity:"user"`, `matchInOr
 
 A PowerQuery body (pipes allowed) in `data.scheduledParams.query`, evaluated on a schedule. It is the
 only type bound by the PowerQuery alert limits (1,000 rows / 1 MB intermediate, no `nolimit`). It does
-NOT auto-bind the asset, set `entityMappings` on the projected columns. Mitigation is not supported.
+NOT auto-bind the asset, set `entityMappings` on the projected columns. It has no inline Active Response (`treatAsThreat` must be `UNDEFINED`), but its alerts can drive mitigation via a Hyperautomation flow.
 
 ```json
 {

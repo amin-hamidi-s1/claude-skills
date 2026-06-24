@@ -44,7 +44,7 @@ This solution can build the exclusion as either of two STAR Custom Detection rul
 | Fires | per matching event, streaming at ingest | on a schedule over a lookback window |
 | Aggregation / thresholds | no (single event) | yes (`group`, counts, `estimate_distinct`) |
 | Effectiveness dashboard | not applicable (no anti-join inverse to count) | yes (excluded vs kept, by list / reason / value) |
-| Mitigation / Active Response | supported (`treatAsThreat`, `networkQuarantine`) | not supported (`treatAsThreat` must be `UNDEFINED`) |
+| Mitigation | inline Active Response on the rule (`treatAsThreat`, `networkQuarantine`) or an HA flow off the alert | no inline Active Response (`treatAsThreat` must be `UNDEFINED`); mitigate via an HA flow off the alert |
 | Best when | the base detection is a deterministic single-event signature and the exclusion list is small and stable | the detection aggregates, or the list is large / dynamic / shared and needs an audit trail |
 
 Prompt to ask:
@@ -98,7 +98,7 @@ Single-event rule rules:
 - **`in:anycase`** makes the exclusion case-insensitive. Match the exact value format the field carries (for example `src.process.user` is `DOMAIN\username` on EDR).
 - **No lookup, no dashboard.** The list is hardcoded; to change it, edit the rule body (`PUT /web/api/v2.1/cloud-detection/rules/{id}`). For a large or frequently-changing list, use the scheduled path instead.
 - **Auto-binds the Target Asset** from the matched event; no `entityMappings` needed.
-- **Mitigation is available** (unlike scheduled rules): set `treatAsThreat` to `Suspicious`/`Malicious` and `networkQuarantine` deliberately if you want active response.
+- **Inline mitigation is available** on single-event rules: set `treatAsThreat` to `Suspicious`/`Malicious` and `networkQuarantine` deliberately for active response. (Scheduled rules cannot act inline, but any alert, including a scheduled-rule alert, can trigger a Hyperautomation flow that mitigates.)
 - Deploy with `POST /web/api/v2.1/cloud-detection/rules`, enable with `PUT /web/api/v2.1/cloud-detection/rules/enable`, list with `isLegacy=false`.
 
 If the analyst chose single-event, you are done after deploying and validating the body. Everything below (lookup table, anti-join, refresh flow, effectiveness dashboard) is the **scheduled** path.
@@ -270,7 +270,7 @@ before/after counts (run the body once, then run it again with the `filter excl_
 removed, and show total vs kept). The difference is what the list will suppress.
 
 STAR scheduled-rule hard rules (do not skip): `queryType` = `scheduled`, `queryLang` = `2.0`,
-`treatAsThreat` = `UNDEFINED`, `networkQuarantine` = false (mitigation is not allowed on scheduled
+`treatAsThreat` = `UNDEFINED`, `networkQuarantine` = false (inline Active Response is not allowed on scheduled
 rules), aggregation stays inside `group`, the body ends in an explicit `| columns` projection, and
 `entityMappings` is capped at 3 columns. Add the null-entity guard `{{KEY_FIELD}} = *` so a null
 asset never becomes an alert.
