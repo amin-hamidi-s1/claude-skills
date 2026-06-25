@@ -242,25 +242,33 @@ Use this when the workflow contains integration-backed actions:
 ## Running an SDL LRQ from an HA flow (async launch + poll) — tenant-validated 2026-06-22
 
 `POST /sdl/v2/api/queries` is ASYNC. The launch response is NOT the results: it returns `body.id`
-plus `body.stepsCompleted` / `body.stepsTotal`, and `body.data` is `null` while the query is still
-running. Reading `body.data.values` off the launch response yields null and the downstream Extract
-step fails. Required pattern:
+plus `body.stepsCompleted` / `body.totalSteps`, and `body.data` is `null` while the query is still
+running. The query id is also EPHEMERAL — it expires shortly after the query finishes. So a fixed
+wait fails BOTH ways: too short returns `data: null` (still running); too long returns HTTP 404
+"query id not found" (the id expired, and the downstream reference then resolves to
+`UnresolvedLanguageReference`). Do NOT use one long delay. Use a tight POLL LOOP that reads the moment
+the query is done. Required pattern (tenant-validated 2026-06-25):
 
 1. **Launch** — `POST {{Connection.protocol}}{{Connection.url}}/sdl/v2/api/queries` with body
    `{"queryType":"PQ","tenant":true,"startTime":...,"endTime":...,"queryPriority":"HIGH","pq":{"query":...,"resultType":"TABLE"}}`.
    Capture `body.id` AND the `X-Dataset-Query-Forward-Tag` response header (mandatory, session-scoped,
-   echoed on every GET/DELETE). Extract the header case-insensitively with JQ:
+   echoed on every GET/DELETE) into local vars. Extract the header case-insensitively with JQ:
    `{{Function.JQ(launch-slug.headers, "to_entries | map(select(.key|ascii_downcase==\"x-dataset-query-forward-tag\")) | .[0].value", true)}}`.
-2. **Wait, then poll** — `GET {{Connection.protocol}}{{Connection.url}}/sdl/v2/api/queries/{{local_var.query_id}}?lastStepSeen=0`,
-   echoing header `X-Dataset-Query-Forward-Tag: {{local_var.forward_tag}}`. Done when
-   `body.stepsCompleted >= body.stepsTotal`, until then `body.data` is `null` and reading it errors.
-   A single fixed wait is UNRELIABLE: validated 2026-06-22 a tiny top-1 query was still at 13/16
-   after 20s (`data: null`). Use ~60s minimum for a small query (one Delay then a single GET), and a
-   poll loop (loop → GET → condition `stepsCompleted >= stepsTotal`? → break_loop, else delay 5s) for
-   anything larger or for production.
-3. **Read results from the POLL response, not the launch** — `poll-slug.body.data.columns`
-   (array of `{name}`) and `poll-slug.body.data.values` (2D array). Index with
+2. **Poll loop** — a `loop` (while, capped, e.g. 60 iterations) whose FIRST inner action is the GET
+   `GET {{Connection.protocol}}{{Connection.url}}/sdl/v2/api/queries/{{local_var.query_id}}?lastStepSeen=0`,
+   echoing header `X-Dataset-Query-Forward-Tag: {{local_var.forward_tag}}`. Then a condition on the
+   POLL body (NOT the launch body — the launch body is captured once and never updates inside the loop):
+   done when `{{poll-slug.body.stepsCompleted}} = {{poll-slug.body.totalSteps}}` (operator `equals`;
+   the field is **`totalSteps`**, not `stepsTotal`). TRUE → consume results + `break_loop`. FALSE → a
+   short `delay` (~5s) as the leaf of the false branch; the loop then re-iterates and re-polls.
+3. **Loop-scoped outputs are NOT visible outside the loop.** Every action that reads a poll result
+   (`{{poll-slug.body...}}`) — extract/read, branch, notify, break — MUST live INSIDE the loop
+   (`parent_action` = the loop's export_id). An action placed after the loop that references a
+   loop-internal output fails to resolve. Read from the POLL response: `poll-slug.body.data.columns`
+   (array of `{name}`), `poll-slug.body.data.values` (2D array); count rows with
+   `{{Function.JQ(poll-slug.body.data.values, "length", true)}}`, index with
    `{{Function.ACCESS_LIST_ITEM(Function.ACCESS_LIST_ITEM(poll-slug.body.data.values, 0), 0)}}`.
+   For a `savelookup` (no results consumed) the loop body is just poll → done-check → break/delay.
 
 **Connection requirement (do not skip):** every SDL HTTP action (launch + poll) and the HEC ingest
 calls must set `use_authentication_data: true` and be bound to the **"SentinelOne SDL"** connection,
