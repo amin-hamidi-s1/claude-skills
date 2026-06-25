@@ -6,7 +6,7 @@ Every mechanic in this playbook is tenant-validated end to end (2026-06-24/25): 
 
 ## Concept mapping: RBA concepts to SentinelOne
 
-| RBA concept | SentinelOne (primitive) |
+| RBA concept | SentinelOne |
 |---|---|
 | Risk index | Custom SDL data source `dataSource.name='risk'`, populated via SDL HTTP ingest (`POST /services/collector/event?isParsed=true`) |
 | Risk Analysis adaptive response (write a risk event, do not alert) | Risk collector: a scheduled Hyperautomation flow that runs contributor PowerQueries and publishes the resulting risk events |
