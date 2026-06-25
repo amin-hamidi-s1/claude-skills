@@ -60,7 +60,7 @@ Supersedes 1.2.0, which was deprecated on npm. The 1.2.0 build shipped with a st
   - new files included in the npm tarball: `deploy/`, `scripts/`, `CHANGELOG.md`
 
 ### Compatibility
-- Default invocation is unchanged: `npx -y @pmoses-s1/sentinelone-mcp` still produces a stdio MCP server with identical behavior to 1.0.0.
+- Default invocation is unchanged: `npx -y @pmoses-s1/sentinelone-mcp` still produces a stdio MCP server with identical behaviour to 1.0.0.
 - Existing `claude_desktop_config.json` and `.mcp.json` configs work without modification.
 - The 26 tools, 2 resources, and 2 prompts are unchanged from the late-1.0.0 line; only the documentation now matches reality.
 

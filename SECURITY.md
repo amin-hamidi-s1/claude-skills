@@ -6,7 +6,7 @@ If you believe you have found a security vulnerability in this repository — pa
 
 **prithvi.moses@sentinelone.com**
 
-Include enough detail to reproduce the issue: affected version, steps to trigger, observed behavior, expected behavior, and any proof-of-concept.
+Include enough detail to reproduce the issue: affected version, steps to trigger, observed behaviour, expected behaviour, and any proof-of-concept.
 
 You should receive an initial response within 3 business days acknowledging receipt. Fixes for confirmed issues are typically released within 30 days of confirmation, depending on severity.
 
