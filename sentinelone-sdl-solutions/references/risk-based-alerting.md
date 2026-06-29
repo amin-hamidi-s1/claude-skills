@@ -102,6 +102,8 @@ The collector unions/sequences these per run. Use `contains:anycase ('-enc', ...
 
 ## Step 4: collector (deploy as Shared Draft, then prompt, then activate)
 
+> Import is not complete until published: treat `ha_import_workflow` and publish as ONE atomic step (publish in the SAME step as the import, never a follow-up). The collector must be a Shared Draft before you prompt the user to bind and activate.
+
 Render `assets/rba_collector.workflow.template.json` (scheduled trigger, sync PowerQuery, MAP_TABLE, JQ-to-NDJSON, publish). Deploy in this order, this is mandatory because the SDL connection cannot be bound via API:
 
 1. **Import** via `POST /web/api/v2.1/hyper-automate/api/public/workflow-import-export/import?accountIds={{ACCOUNT_ID}}` with body `{"data": <workflow>}`. New workflows land as a Private Draft.
