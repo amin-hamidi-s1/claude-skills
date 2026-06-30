@@ -81,7 +81,17 @@ rl.on('line', async (line) => {
     if (isNotification) return;
 
     const text = await res.text();
-    if (!res.ok) log(`HTTP ${res.status} from upstream: ${text.slice(0, 200)}`);
+    if (!res.ok) {
+      // Non-OK upstream: emit a JSON-RPC error envelope (not raw text/HTML) so the
+      // client always receives valid JSON-RPC and a meaningful diagnostic.
+      log(`HTTP ${res.status} from upstream: ${text.slice(0, 200)}`);
+      process.stdout.write(JSON.stringify({
+        jsonrpc: '2.0',
+        id: msg.id ?? null,
+        error: { code: -32603, message: `upstream HTTP ${res.status}`, data: text.slice(0, 500) },
+      }) + '\n');
+      return;
+    }
     process.stdout.write(text.trimEnd() + '\n');
   } catch (e) {
     const cause = e.cause ? ` cause=${e.cause.code || e.cause.message || JSON.stringify(e.cause)}` : '';

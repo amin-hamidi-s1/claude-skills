@@ -128,6 +128,16 @@ async function handleMcp(req, res, dispatch, clientIp) {
     return;
   }
 
+  // Validate JSON-RPC request shape before dispatch: reject scalars, null, and
+  // objects without jsonrpc:"2.0" + a string method as -32600 (Invalid Request)
+  // instead of silently treating them as notifications.
+  if (msg === null || typeof msg !== 'object' || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') {
+    const badId = (msg && typeof msg === 'object') ? (msg.id ?? null) : null;
+    audit(`${new Date().toISOString()} | ${clientName} | - | - | 400 invalid-request`);
+    sendJson(res, 400, makeErr(badId, -32600, 'Invalid Request: expected a JSON-RPC 2.0 object with a string "method"'));
+    return;
+  }
+
   const isNotification = msg.id === undefined;
   const ts = new Date().toISOString();
 

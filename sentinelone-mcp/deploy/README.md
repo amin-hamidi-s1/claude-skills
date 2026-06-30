@@ -10,7 +10,13 @@ Three supported topologies, in order of complexity.
 
 ## A. Single user, local (stdio)
 
-`curl -fsSL https://raw.githubusercontent.com/pmoses-s1/claude-skills/main/sentinelone-mcp/deploy/install.sh | bash`
+Download the installer, review it, then run it (avoid piping a remote script straight into a shell). For production, pin the URL to a tagged release commit instead of `main`:
+
+```bash
+curl -fsSL -o /tmp/s1-mcp-install.sh https://raw.githubusercontent.com/pmoses-s1/claude-skills/main/sentinelone-mcp/deploy/install.sh
+# review /tmp/s1-mcp-install.sh, then:
+bash /tmp/s1-mcp-install.sh --user
+```
 
 That runs `install.sh --user`, which:
 1. Confirms Node 18+ is present (errors out with install hints if not).
