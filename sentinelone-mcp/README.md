@@ -52,7 +52,7 @@ See **[deploy/README.md](./deploy/README.md)** for the full deployment walkthrou
 
 ## Quick install
 
-Three paths, pick the one that matches your setup:
+For the end-user install paths (Docker quick start, npx/uvx, and team VM), see the canonical **[README Installation section](../README.md#installation)**; credential keys and where to get them are in **[docs/credentials.md](../docs/credentials.md)**. This section is the MCP-server-specific reference: the exact npm package and pin, the reproducible install script, and the Claude Desktop stdio bridge for a shared team VM. Three paths, pick the one that matches your setup:
 
 ### A. Local single-user via `npx` (Claude Desktop / Claude Code / Cowork)
 
@@ -127,6 +127,8 @@ Then adds this block to `claude_desktop_config.json`:
 Cmd+Q and reopen Claude Desktop. SentinelOne credentials live on the VM in `/etc/sentinelone-mcp/credentials.json` — only the bearer token sits in each user's local Claude config. Full setup + smoke-test instructions at [`deploy/bridge/README.md`](./deploy/bridge/README.md).
 
 ## Credentials
+
+Credential keys, where to get each one, and the two token types are documented canonically in **[docs/credentials.md](../docs/credentials.md)**. This section adds the MCP-server-specific detail: which tools each key gates, and the server's full credential-resolution order.
 
 `S1_CONSOLE_URL` and `S1_CONSOLE_API_TOKEN` are sufficient for the PowerQuery, Mgmt Console REST, Purple AI summary, and UAM tools (16 of the 26).
 

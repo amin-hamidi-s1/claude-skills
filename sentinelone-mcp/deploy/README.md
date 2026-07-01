@@ -1,5 +1,7 @@
 # Deployment guide
 
+The canonical team-VM walkthrough for most users is **[docs/vm-deployment.md](../../docs/vm-deployment.md)** (one-line install, per-user bearer tokens, Caddy TLS, client config, day-2 ops). This file is the full deployment reference behind it: all three topologies below, plus the AWS-specific gotchas and internals the walkthrough links to. Credential keys are in [docs/credentials.md](../../docs/credentials.md).
+
 Three supported topologies, in order of complexity.
 
 | Topology | Who runs it | Transport | Auth | Use this when |
