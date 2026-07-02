@@ -16,7 +16,7 @@ In Cowork/Claude Code, the path is:
 /sessions/<session>/mnt/.claude/skills/sentinelone-sdl-dashboard/
 ```
 
-Or install the full plugin (recommended): see [`sentinelone-skills-plugin/`](../sentinelone-skills-plugin/).
+Or install the full plugin (recommended) to get all the SentinelOne SecOps skills together.
 
 ## Usage
 

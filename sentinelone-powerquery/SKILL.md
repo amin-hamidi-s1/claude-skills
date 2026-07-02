@@ -138,7 +138,7 @@ These are where queries go wrong. Internalize them before writing.
 
 ## When to delegate baselining + anomaly detection to the mgmt-console-api skill
 
-If the user asks for any of the following, you need MORE than this skill — load `sentinelone-skills:sentinelone-mgmt-console-api` alongside, because the runner, the schema discovery, and the source-agnostic key picker live there:
+If the user asks for any of the following, you need MORE than this skill — load the `sentinelone-mgmt-console-api` skill alongside, because the runner, the schema discovery, and the source-agnostic key picker live there:
 
 - "Baseline behaviour on `<source>`" / "establish a baseline" / "build a 7d / 30d baseline"
 - "Detect anomalies" / "find users / hosts / IPs behaving differently than usual"
