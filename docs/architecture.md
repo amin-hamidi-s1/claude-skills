@@ -199,7 +199,8 @@ claude-skills/
   sentinelone-sdl-log-parser/   Skill: SDL log parser authoring and validation
   sentinelone-hyperautomation/  Skill: Hyperautomation workflow authoring and import
   sentinelone-sdl-solutions/    Skill: repeatable SDL solution deployment (onboarding, enrichment)
+  soc-investigator/             Skill: autonomous DFIR alert investigation and correlation
   sentinelone-mcp/              MCP server (Node.js): 26 tools, stdio or HTTP
-  sentinelone-skills-plugin/    Distributable plugin bundle (all 7 skills)
+  sentinelone-skills-plugin/    Distributable plugin bundle (all 8 skills)
   assets/                       Screenshots and images for documentation
 ```

@@ -1,6 +1,6 @@
 # SentinelOne Skills Plugin
 
-Claude skills for SentinelOne SecOps workflows. Seven skills are included:
+Claude skills for SentinelOne SecOps workflows. Eight skills are included:
 
 | Skill | What it does |
 |-------|-------------|
@@ -11,6 +11,7 @@ Claude skills for SentinelOne SecOps workflows. Seven skills are included:
 | sentinelone-sdl-log-parser | Author and validate SDL log parsers for any log format |
 | sentinelone-hyperautomation | Design and generate Hyperautomation workflow JSON, with optional live console import |
 | sentinelone-sdl-solutions | Deploy packaged, repeatable SDL solutions from one short prompt: data source onboarding (raw stream to OCSF, enrichment, dashboard, MITRE detections, threat-response flow), asset enrichment of raw logs, and UEBA behavioural anomaly detection (z-score baselining of any signal). Orchestrates the other six skills |
+| soc-investigator | Autonomous, staged DFIR investigation of SentinelOne alerts (SHORT / MEDIUM / LONG modes) with tool discovery, intake, IOC enrichment, per-endpoint PowerQuery forensics, optional third-party correlation and anomaly detection, and the SOC Analyst evidence-discipline and verdict gates |
 
 ---
 

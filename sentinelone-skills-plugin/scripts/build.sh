@@ -51,6 +51,7 @@ SOURCE_SKILLS=(
     sentinelone-sdl-log-parser
     sentinelone-sdl-solutions
     sentinelone-hyperautomation
+    soc-investigator
 )
 
 # Read version from plugin.json

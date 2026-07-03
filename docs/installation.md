@@ -105,7 +105,7 @@ In the Claude desktop app:
 3. Click **Browse plugins**
 4. Upload the `.plugin` file
 
-All seven skills install in one step. No individual skill configuration needed.
+All eight skills install in one step. No individual skill configuration needed.
 
 If the plugin upload fails, install individual `.skill` files from the same `dist/` folder. The seven are: `sentinelone-mgmt-console-api.skill`, `sentinelone-powerquery.skill`, `sentinelone-sdl-api.skill`, `sentinelone-sdl-dashboard.skill`, `sentinelone-sdl-log-parser.skill`, `sentinelone-hyperautomation.skill`, `sentinelone-sdl-solutions.skill`.
 
