@@ -63,6 +63,7 @@ before iterating on real action graphs.
 ```
 
 Notes:
+
 - `dynamic_properties: {}` is valid — the manual-trigger node renders with no input fields.
 - **Import is not complete until published: treat create/import and publish as ONE atomic step, publish in the SAME step, never as a follow-up. ALWAYS publish a newly created or imported workflow to a Shared Draft.** A workflow created or imported via the API lands as a **Private Draft owned by the API token's user** (for example, the service user), so it is invisible in the console to the human who requested it. Immediately after a successful import, publish it: `POST /hyper-automate/api/v1/workflows/{workflow_id}/publish?accountIds=<acct>` (bodyless `{}`, returns 204; state stays `inactive`, meaning shared but not running). Use `siteIds=<id>` for a site-scoped workflow. See `references/api-integration.md` section 8a. Skip this only when you are activating the workflow, since activation auto-publishes. You can only publish a draft owned by the token's user; publishing another user's private draft returns 403 "Workflow can't be published".
 - Activate the imported workflow with
@@ -76,13 +77,16 @@ Notes:
 When a user asks to build a workflow, follow this process:
 
 ### Step 1 — Understand the intent
+
 Ask (or infer from context):
+
 - What should trigger the workflow? (alert, schedule, webhook, manual, email)
 - What integrations are needed? (SentinelOne, M365, Slack, VirusTotal, etc.)
 - What is the desired outcome? (enrich alert, disable user, send notification, etc.)
 - Should the workflow run automatically or on-demand?
 
 ### Step 2 — Warn about integrations
+
 **CRITICAL**: Before generating JSON, identify any integration-backed actions (tag = "integration").
 These require pre-configured connections in the console that CANNOT be created via API.
 Always tell the user: *"This workflow uses the [X, Y, Z] integrations. Before importing, you must
@@ -93,14 +97,17 @@ Core actions (Variable, Loop, Condition, Delay, Send Email, HTTP Request without
 Break Loop, Snippet, Wait for Slack, Create Interaction) have `"tag": "core_action"`.
 
 ### Step 3 — Generate the JSON
+
 Read `references/workflow-schema.md` to produce a valid workflow JSON.
 Read `references/building-blocks.md` for the correct action type structures.
 Read `references/functions-reference.md` for available functions and their syntax.
 
 ### Step 4 — Validate before outputting
+
 Self-check against `references/validation-rules.md` before presenting the workflow.
 
 ### Step 5 — API submission (optional)
+
 If the user wants to submit to a live console, read `references/api-integration.md`.
 
 **Credentials**: The plugin's SessionStart hook auto-discovers a `credentials.json`
@@ -114,6 +121,7 @@ Resolution priority (highest wins):
 3. Ask the user to provide their console URL and personal Console User API token
 
 To read credentials in Python:
+
 ```python
 import json, os
 from pathlib import Path
@@ -139,6 +147,7 @@ after both checks pass. Always use a personal Console User API token, not a Serv
 token — see `references/api-integration.md` for the reason.
 
 ### Step 6: Publish so the requester can see it (REQUIRED after any API import)
+
 A workflow imported or created via the API is a **Private Draft owned by the token's user** and is not visible to anyone else in the console, including the person who asked for it. Treat import and publish as ONE atomic step (an import is not complete until it is a Shared Draft; publish in the same step, never a follow-up). After a successful import, ALWAYS publish it to a **Shared Draft**:
 `POST /hyper-automate/api/v1/workflows/{workflow_id}/publish?accountIds=<acct>` (bodyless `{}`, returns 204). The workflow stays `inactive` (shared but not running). Use `siteIds=<id>` for a site-scoped workflow. Skip this step only when you are activating the workflow, since activation publishes automatically. See `references/api-integration.md` section 8a.
 
@@ -180,7 +189,9 @@ When in doubt, the load-bearing 17 atoms are:
 `email_trigger`. Anything outside this set is exotic; confirm it exists before generating.
 
 ## Example workflows (in references/examples/)
+
 Annotated real examples to use as structural references:
+
 - `simple-linear.md` — simple trigger → action → note pattern
 - `branching.md` — condition with true/false branches + success/fail notes
 - `loop-pattern.md` — loop with APPEND and BREAK logic
@@ -192,6 +203,7 @@ Annotated real examples to use as structural references:
 
 When referencing a previous action in `{{...}}` syntax, use the kebab-case version of the
 action's `name` field. Examples:
+
 - Action named "Get Agents with Active Threat" → `{{get-agents-with-active-threat.body.data}}`
 - Action named "SDL Query" → `{{sdl-query.body.matches[0].attributes.actor_user_email_addr}}`
 - Action named "Singularity Response Trigger" → `{{singularity-response-trigger.data.id}}`
@@ -214,6 +226,7 @@ The rule: lowercase, spaces become hyphens, special characters dropped.
 Use this when the workflow contains integration-backed actions:
 
 > ⚠️ **Pre-requisite integrations to configure before importing:**
+>
 > - **[Integration Name]** — used for [action name(s)]. Configure at Hyperautomation → Integrations → [Integration Name] → Add Connection.
 > - *(repeat for each)*
 >
@@ -246,7 +259,6 @@ Use this when the workflow contains integration-backed actions:
 **Rule: always read SDL data from an HA flow via LRQ, never the synchronous `/api/powerQuery`.** The sync endpoint returns truncated / incomplete responses for large result sets (measured ~1/5 success on a ~1 MB `dataset` read; LRQ was 5/5) and is deprecated. Use LRQ for every SDL read from a workflow, including `dataset` / lookup-table reads, regardless of size. Reference `{{Connection.protocol}}{{Connection.url}}/sdl/v2/api/queries` so the host comes from the bound "SentinelOne SDL" connection, not a hardcoded tenant.
 
 **Datatables are scope-specific.** A table saved with `savelookup` at site scope is not visible to a read at account scope (or an LRQ scoped by `accountIds`), and vice versa. Create the lookup in the same scope the flow reads.
-
 
 `POST /sdl/v2/api/queries` is ASYNC. The launch response is NOT the results: it returns `body.id`
 plus `body.stepsCompleted` / `body.totalSteps`, and `body.data` is `null` while the query is still
@@ -307,7 +319,6 @@ registered). Fields the stitcher REQUIRES, or you get HTTP 202 but a SILENT DROP
 Reference builder: `sentinelone-mcp/lib/uam-ingest.js` `buildSecurityAlert({inline:true})`. The alert
 surfaces in UAM ~30-60s after the POST; poll `uam_list_alerts`.
 
-
 ## Workflow import via sentinelone-mcp
 
 Workflow import, export, and listing use the `sentinelone-mcp` MCP server, which bypasses the
@@ -328,7 +339,7 @@ skill scripts. The MCP server runs locally on your machine and makes direct HTTP
   scope rule applies to `activation`, `deactivate`, `publish`, and `DELETE` — append
   `?siteIds=<id>` or `?accountIds=<acct>` to match where the workflow lives.
 - **There is no in-place update.** Import always creates a NEW workflow. Re-importing a name that
-  already exists succeeds but the console auto-appends ` (1)`, ` (2)`, … to the name. To "edit" a
+  already exists succeeds but the console auto-appends `(1)`, `(2)`, … to the name. To "edit" a
   deployed workflow you must delete the old one (REST `DELETE`, see below) and re-import (or edit it
   in the UI).
 - **Delete a workflow with a REST `DELETE`.** `DELETE /hyper-automate/api/v1/workflows/{id}?accountIds=<acct>`
