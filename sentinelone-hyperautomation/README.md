@@ -13,7 +13,7 @@ A Claude skill for designing and generating SentinelOne Hyperautomation workflow
 
 ## Install
 
-This skill ships as part of the `sentinelone-skills` plugin. Install the plugin and it is included automatically.
+This skill ships as part of the `s1-secops-skills` plugin. Install the plugin and it is included automatically.
 
 To install individually, copy this folder into your user skills directory:
 
@@ -58,4 +58,4 @@ Claude will ask clarifying questions if needed, warn about any integrations that
 
 ## Credit
 
-Originally authored by **Marco Rottigni**. Integrated into the sentinelone-skills plugin with credential-resolver updates and API reference additions.
+Originally authored by **Marco Rottigni**. Integrated into the s1-secops-skills plugin with credential-resolver updates and API reference additions.
