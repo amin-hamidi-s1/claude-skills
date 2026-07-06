@@ -483,9 +483,9 @@ Two ways this silently returns nothing:
 - The table name in `from <table>` is the **literal filename including any extension**. If the file is `/datatables/sid_username.csv`, use `from sid_username.csv`, not `from sid_username`.
 - The `by` clause is `lookupColumn = eventField` (lookup-table key column on the left, event field/expression on the right): `by sid = winEventLog.data.event.eventData.subjectUserSid`.
 
-### `dataset 'config://datatables/...'` returns 0 rows
+### `| dataset 'config://datatables/...'` requires a leading pipe
 
-Reading a CSV as a pipeline source via `dataset 'config://datatables/<name>'` returned **0 rows** on a tested tenant, both with and without the `.csv` suffix, even though the table existed and `| lookup` against it worked. Prefer `| lookup` to read or enrich a data table. If you specifically need `dataset`, verify it returns rows before building on it.
+`dataset` is a pipeline source command and MUST start with a leading `|`: `| dataset 'config://datatables/<name>'`. Without the leading `|`, `dataset '...'` is parsed as an initial text filter and returns **0 rows**.
 
 ### Automatic lookup deploy fails: "Output value fields are not unique"
 
