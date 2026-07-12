@@ -151,6 +151,8 @@ token — see `references/api-integration.md` for the reason.
 A workflow imported or created via the API is a **Private Draft owned by the token's user** and is not visible to anyone else in the console, including the person who asked for it. Treat import and publish as ONE atomic step (an import is not complete until it is a Shared Draft; publish in the same step, never a follow-up). After a successful import, ALWAYS publish it to a **Shared Draft**:
 `POST /hyper-automate/api/v1/workflows/{workflow_id}/publish?accountIds=<acct>` (bodyless `{}`, returns 204). The workflow stays `inactive` (shared but not running). Use `siteIds=<id>` for a site-scoped workflow. Skip this step only when you are activating the workflow, since activation publishes automatically. See `references/api-integration.md` section 8a.
 
+- **Deactivate + delete (removal lifecycle).** To remove a workflow: if it is active, deactivate it first with `POST /hyper-automate/api/public/workflows/{workflow_id}/deactivate?siteIds=<id>` (bodyless, returns 204; no `version_id` needed), then `DELETE /hyper-automate/api/v1/workflows/{workflow_id}?siteIds=<id>` (returns 204, soft/recoverable). Deleting a still-active workflow returns `400 "Active workflows cannot be archived"`, so deactivate-then-delete is the required order. See `references/api-integration.md` sections 8 and 8b.
+
 ---
 
 ## Reference files — when to read each
@@ -318,6 +320,10 @@ registered). Fields the stitcher REQUIRES, or you get HTTP 202 but a SILENT DROP
 
 Reference builder: `sentinelone-mcp/lib/uam-ingest.js` `buildSecurityAlert({inline:true})`. The alert
 surfaces in UAM ~30-60s after the POST; poll `uam_list_alerts`.
+
+- **Attribution:** for alerts a flow itself raises (e.g. the UEBA SILENT / DORMANT watchdogs), set
+  `metadata.product` = `{"name":"Hyperautomation","vendor_name":"SentinelOne"}` so the alert is
+  attributed to Hyperautomation in the console rather than to a generic/blank product.
 
 ## Workflow import via sentinelone-mcp
 
